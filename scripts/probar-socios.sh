@@ -32,7 +32,7 @@ enviar(){ # $1 correo, $2 ruc, $3 cedula -> imprime la URL de redirección o el 
 
 echo "== 1. Formulario"
 curl -s -A "$UA" -b "$COOKIE" "$B/asociarte/" | grep -q 'id="rps-form"' && ok "la página /asociarte/ muestra el formulario" || mal "no aparece el formulario"
-R=$(enviar "rps-prueba-$T@example.com" "1234567-8" "1234567")
+R=$(enviar "rps-prueba-$T@example.com" "1234567-9" "1234567")
 [[ "$R" == *"rps=enviada"* ]] && ok "solicitud enviada ($R)" || mal "envío: $R"
 ID=$(wp db query "SELECT id FROM wpw0_rps_socios WHERE email='rps-prueba-$T@example.com'" --skip-column-names)
 [ -n "$ID" ] && ok "registro creado (id $ID)" || mal "no se creó el registro"
@@ -52,7 +52,7 @@ tail -n +$((L0+1)) $LOG | grep -q "Asunto: Recibimos tu solicitud" && ok "acuse 
 tail -n +$((L0+1)) $LOG | grep -q "secretaria@repae.org.py | Asunto: Solicitud de membresía" && ok "aviso a Secretaría" || mal "falta el aviso a Secretaría"
 
 echo "== 4. Duplicado pendiente"
-R=$(enviar "rps-prueba-$T@example.com" "1234567-8" "1234567")
+R=$(enviar "rps-prueba-$T@example.com" "1234567-9" "1234567")
 [[ "$R" == *"rps=existe"* ]] && ok "detecta la solicitud ya enviada" || mal "duplicado: $R"
 
 echo "== 5. Admisión"
@@ -63,11 +63,11 @@ wp user get "$UIDN" --field=roles 2>/dev/null | grep -q socio_repae && ok "cuent
 wp post list --post_type=profesional --author="$UIDN" --post_status=draft --format=count | grep -q 1 && ok "ficha del Directorio en borrador" || mal "ficha"
 tail -n +$((L0+1)) $LOG | grep -A3 "Asunto: Bienvenida" | grep -q "action=rp" && ok "bienvenida con enlace para la contraseña" || mal "bienvenida"
 tail -n +$((L0+1)) $LOG | grep -A3 "Asunto: Bienvenida" | grep -q "mi-perfil" && ok "bienvenida invita al Directorio" || mal "invitación al Directorio"
-R=$(enviar "rps-prueba-$T@example.com" "1234567-8" "1234567")
+R=$(enviar "rps-prueba-$T@example.com" "1234567-9" "1234567")
 [[ "$R" == *"rps=socio"* ]] && ok "un admitido que vuelve a inscribirse va a Mi cuenta" || mal "admitido duplicado: $R"
 
 echo "== 6. Rechazo"
-R=$(enviar "rps-rech-$T@example.com" "7654321-0" "7654321")
+R=$(enviar "rps-rech-$T@example.com" "7654321-8" "7654321")
 ID2=$(wp db query "SELECT id FROM wpw0_rps_socios WHERE email='rps-rech-$T@example.com'" --skip-column-names)
 wp eval 'var_export( rps_registrar_decision( '"$ID2"', "rechazada", wp_date("Y-m-d"), "Motivo interno" ) );' | grep -q true && ok "rechazo registrado" || mal "rechazo"
 tail -n +$((L0+1)) $LOG | grep -A3 "rps-rech-$T@example.com | Asunto: Sobre tu solicitud" | grep -q "Motivo interno" && mal "el motivo interno llegó al postulante" || ok "el correo de rechazo no expone el motivo interno"
@@ -78,8 +78,8 @@ curl -s -A "$UA" -b "$CK2" "$B/mi-cuenta/" | grep -q "Admitido, pago pendiente" 
 curl -s -A "$UA" -b "$CK2" "$B/mi-perfil/" | grep -q 'acf-form' && ok "el socio nuevo puede abrir su perfil del Directorio" || mal "Mi perfil"
 
 echo "== 8. Panel"
-wp eval 'wp_set_current_user('"$UID_ADMIN"'); set_current_screen("dashboard"); $_GET["page"]="rps-socios"; ob_start(); rps_pantalla_socios(); $h=ob_get_clean(); echo strlen($h)>2000 ? "OK   panel del padrón (".strlen($h)." bytes)\n" : "FALLA panel\n";'
-wp eval 'wp_set_current_user('"$UID_ADMIN"'); set_current_screen("dashboard"); $_GET["ver"]='"$ID"'; ob_start(); rps_pantalla_socios(); $h=ob_get_clean(); echo strpos($h,"Bitácora")!==false ? "OK   ficha con bitácora\n" : "FALLA ficha\n";'
+wp eval 'wp_set_current_user('"$UID_ADMIN"'); if(!function_exists("rps_pantalla_socios")) require RPS_DIR."includes/admin.php"; $_GET["page"]="rps-socios"; ob_start(); rps_pantalla_socios(); $h=ob_get_clean(); echo strlen($h)>2000 ? "OK   panel del padrón (".strlen($h)." bytes)\n" : "FALLA panel\n";'
+wp eval 'wp_set_current_user('"$UID_ADMIN"'); if(!function_exists("rps_pantalla_socios")) require RPS_DIR."includes/admin.php"; $_GET["ver"]='"$ID"'; ob_start(); rps_pantalla_socios(); $h=ob_get_clean(); echo strpos($h,"Bitácora")!==false ? "OK   ficha con bitácora\n" : "FALLA ficha\n";'
 
 echo "== 9. Limpieza de los datos de prueba"
 for U in $(wp user list --search="*@example.com" --field=ID); do wp post delete $(wp post list --post_type=profesional --author=$U --post_status=any --field=ID) --force >/dev/null 2>&1; wp user delete $U --yes >/dev/null; done

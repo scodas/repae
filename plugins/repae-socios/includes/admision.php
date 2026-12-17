@@ -91,6 +91,9 @@ function rps_asegurar_usuario( $socio ) {
 	if ( ! $user ) {
 		$user = get_user_by( 'email', $socio->email );
 	}
+	if ( ! $user && $socio->email_alt ) {
+		$user = get_user_by( 'email', $socio->email_alt );
+	}
 
 	if ( ! $user ) {
 		$login = sanitize_user( strtolower( strstr( $socio->email, '@', true ) ), true );

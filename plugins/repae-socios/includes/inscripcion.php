@@ -29,12 +29,26 @@ function rps_campos_inscripcion() {
 function rps_normalizar_ruc( $ruc, $pais ) {
 	$ruc = strtoupper( preg_replace( '/[\s.]/', '', (string) $ruc ) );
 	if ( rps_es_paraguay( $pais ) ) {
-		if ( preg_match( '/^(\d{3,9})-?(\d)$/', $ruc, $m ) ) {
+		if ( preg_match( '/^(\d{3,9})-?(\d)$/', $ruc, $m ) && rps_dv_ruc( $m[1] ) === (int) $m[2] ) {
 			return $m[1] . '-' . $m[2];
 		}
 		return false;
 	}
 	return '' !== $ruc ? $ruc : false;
+}
+
+/**
+ * Dígito verificador del RUC paraguayo (módulo 11, pesos de 2 a 11 de derecha a izquierda).
+ */
+function rps_dv_ruc( $base ) {
+	$total = 0;
+	$peso  = 2;
+	foreach ( array_reverse( str_split( (string) $base ) ) as $d ) {
+		$total += (int) $d * $peso;
+		$peso   = 11 === $peso ? 2 : $peso + 1;
+	}
+	$resto = $total % 11;
+	return $resto > 1 ? 11 - $resto : 0;
 }
 
 function rps_es_paraguay( $pais ) {
@@ -87,7 +101,7 @@ function rps_shortcode_inscripcion() {
 		$marca = $c[2] ? ' <span class="rps-req" aria-hidden="true">*</span>' : '';
 		$ayuda = '';
 		if ( 'ruc' === $k ) {
-			$ayuda = '<small>Con el dígito verificador, por ejemplo 1234567-8. Si vivís fuera de Paraguay, tu identificación tributaria.</small>';
+			$ayuda = '<small>Con el dígito verificador, por ejemplo 1234567-9. Si vivís fuera de Paraguay, tu identificación tributaria.</small>';
 		}
 		$extra = 'pais' === $k && '' === $val( 'pais' ) ? ' value="Paraguay"' : ' value="' . $val( $k ) . '"';
 		$html .= sprintf(
@@ -187,7 +201,7 @@ function rps_procesar_inscripcion() {
 	if ( $d['ruc'] ) {
 		$ruc = rps_normalizar_ruc( $d['ruc'], $d['pais'] );
 		if ( false === $ruc ) {
-			$errores[] = 'El RUC debe tener el número, un guion y el dígito verificador (por ejemplo 1234567-8).';
+			$errores[] = 'Revisá el RUC: debe ser el número con su dígito verificador, por ejemplo 1234567-9.';
 		} else {
 			$d['ruc'] = $ruc;
 		}
