@@ -4,9 +4,10 @@
 set -u
 cd ~/prueba.repae.org.py
 UID_ADMIN=$(wp user list --role=administrator --field=ID --number=1)
-read -r LN LV SN SV < <(wp eval '
+CK=$(wp eval '
 $u='"$UID_ADMIN"'; $exp=time()+3600;
 echo LOGGED_IN_COOKIE," ",wp_generate_auth_cookie($u,$exp,"logged_in")," ",SECURE_AUTH_COOKIE," ",wp_generate_auth_cookie($u,$exp,"secure_auth");')
+set -- $CK; LN=$1; LV=$2; SN=$3; SV=$4
 UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131 Safari/537.36'
 printf '%-22s | %-24s | %-24s\n' "Ruta" "Producción (código, KB, título)" "Prueba (código, KB, título)"
 for P in / /quienes-somos/ /asociarte/ /directorio-inicio/ /directorio/ /mi-perfil/ /category/entrevistas/ /pf/memoria-anual-2025/ /profesionales/; do
