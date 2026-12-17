@@ -1,0 +1,195 @@
+/* --- Estilos del Perfil de Profesional (Versión Limpia) --- */
+
+/* 0. Overrides del Tema (Versión "Lógica Corregida") */
+/*
+ * El problema: El tema aplica "max-width: 970px" a "article".
+ * La solución: Anulamos ESA regla específica.
+ * El selector "article.profesional-article" es más
+ * fuerte que el selector "article" del tema.
+*/
+article.profesional-article {
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+/* 1. Contenedor Principal y Layout */
+/*
+ * Ahora que el <article> está libre, nuestro contenedor
+ * #profesional-profile-container puede tomar el control.
+ * Es crucial que este tenga "margin: auto" para centrarse.
+*/
+#profesional-profile-container {
+    max-width: 1100px !important; 
+    margin: 30px auto !important; /* ¡"auto" es la clave del centrado! */
+    padding: 0 20px !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    font-size: 16px; /* -- TAMAÑO BASE PARA TODO -- */
+}
+
+/* 2. Cabecera del Perfil (Foto + Título) */
+.profesional-header {
+    display: flex;
+    flex-wrap: wrap; 
+    align-items: center;
+    gap: 30px;
+    margin-bottom: 40px;
+    padding-bottom: 30px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+.profesional-foto-grande img {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 5px solid #fff;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+.profesional-titulo .entry-title {
+    font-size: 36px; /* -- TAMAÑO AUMENTADO (PX) -- */
+    margin: 0 0 10px 0;
+    padding: 0;
+    line-height: 1.2;
+}
+
+.profesional-nivel .nivel-tag {
+    display: inline-block;
+    background: #d9534f;
+    color: #fff;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 15px; /* -- TAMAÑO AUMENTADO (PX) -- */
+    font-weight: 600;
+}
+
+/* 3. Cuerpo del Perfil (Sidebar + Contenido) */
+.profesional-body-content {
+    display: flex;
+    gap: 40px; 
+}
+
+/* 3.1. Sidebar (Columna de la izquierda) */
+.profesional-sidebar {
+    flex: 1; 
+    min-width: 280px; 
+    max-width: 320px; 
+}
+
+.profesional-sidebar .box {
+    background: #fdfdfd;
+    border: 1px solid #eee;
+    border-radius: 8px;
+    padding: 25px;
+    margin-bottom: 25px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+}
+
+.profesional-sidebar h3 {
+    font-size: 20px; /* -- TAMAÑO AUMENTADO (PX) -- */
+    font-weight: 700;
+    margin: 0 0 15px 0;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.contact-info ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.contact-info li {
+    margin-bottom: 12px;
+    font-size: 16px; /* -- TAMAÑO AUMENTADO (PX) -- */
+    color: #333;
+}
+
+.contact-info li strong {
+    color: #000;
+    display: block; 
+    margin-bottom: 3px;
+    font-size: 15px; /* -- TAMAÑO AUMENTADO (PX) -- */
+}
+
+.contact-info li a {
+    text-decoration: none;
+    color: #d9534f;
+    word-break: break-all; 
+}
+
+ul.tax-tags {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+ul.tax-tags li {
+    background: #f0f0f0;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 14px; /* -- TAMAÑO AUMENTADO (PX) -- */
+    color: #444;
+}
+
+/* 3.2. Contenido Principal (Columna de la derecha) */
+.profesional-main {
+    flex: 3; /* Ocupa 3 veces más espacio que la sidebar */
+    min-width: 0; 
+}
+
+.profesional-resena-breve {
+    background: #f9f9f9;
+    padding: 25px;
+    border-radius: 8px;
+    border-left: 5px solid #d9534f;
+    margin-bottom: 30px;
+}
+
+.profesional-resena-breve p {
+    font-size: 18px; /* -- TAMAÑO AUMENTADO (PX) -- */
+    font-style: italic;
+    color: #333;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.entry-content {
+    line-height: 1.7;
+    color: #222;
+    font-size: 16px; /* -- TAMAÑO AUMENTADO (PX) -- */
+}
+.entry-content h1, 
+.entry-content h2, 
+.entry-content h3 {
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+}
+
+/* 4. Diseño Responsivo (Móviles) */
+@media (max-width: 768px) {
+    .profesional-body-content {
+        flex-direction: column; 
+    }
+    
+    .profesional-sidebar {
+        max-width: 100%;
+        order: 2; 
+    }
+
+    .profesional-main {
+        order: 1; 
+    }
+
+    .profesional-header {
+        flex-direction: column; 
+        text-align: center;
+    }
+}

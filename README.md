@@ -1,35 +1,19 @@
-<!--
+# REPAE: sitio web y sistema de socios
 
-USER STORIES:
+Código propio del sitio de la Red Paraguaya de Evaluación (repae.org.py, WordPress).
 
-1) User may self-register using Google account:
+## Contenido
 
-Create a login page with a Google sign-in button
--- create privacy policy and terms of service documents
-Authenticate users using the Google API
-Store user data in a database
+- `plugins/repae-configurador/`: plugin del Directorio de Profesionales, tal como está en producción al 17/12/2026 (versión 1.0.1). Crea el tipo de contenido "profesional", los roles Profesional Pendiente y Aprobado, el registro de usuarios y los códigos cortos `[repae_directorio_inicio]`, `[repae_directorio]` y `[repae_mi_perfil]`.
 
-2) User may input evaluation form basic info such as authors, year of publication and abstract:
+Sobre esta base se desarrolla el sistema de gestión de socios: inscripción, aprobación por la Comisión Directiva, pagos de cuotas, estado automático en el directorio y comunicaciones a socios.
 
-Create a form to input evaluation information
-Store the evaluation information in a database
+## Servidor
 
-3) User may link each evaluation to one or more of seventeen previously named Sustainable Development Goals (SDGs):
+- Hosting: InMotion Hosting, acceso SSH con el host `repae` de `~/.ssh/config` (puerto 2222).
+- WordPress en `~/public_html`, PHP 8.3, WordPress 7.2.
+- Correo saliente: plugin WP Mail SMTP con Brevo.
 
-Create a dropdown menu with the seventeen SDGs
-Allow the user to select one or more SDGs for each evaluation
-Store the SDGs for each evaluation in the database
+## Historial
 
-4) User may add policy being evaluated:
-
-Create a form to input policy information
-Allow the user to link policies to evaluations
-Store policy information in the database
-
-5) User may add indicators linked to the evaluation:
-
-Create a form to input indicator information
-Allow the user to link indicators to evaluations
-Store indicator information in the database
- 
- -->
+Este repositorio alojaba un prototipo en Meteor de 2023 (registro de evaluaciones), sin uso. Se eliminó el 17/12/2026; queda en el historial de git.
