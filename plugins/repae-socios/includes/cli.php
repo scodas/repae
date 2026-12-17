@@ -14,7 +14,7 @@ class RPS_CLI {
 	 *
 	 * Columnas reconocidas: numero, nombre, email, email_alt, celular, cedula, ruc, pais,
 	 * institucion, tipo_institucion, formacion, ocupacion, especializacion, vinculo, intereses
-	 * (claves separadas por ";"), motivacion, anio_ingreso, fecha_solicitud, fundador (1/0),
+	 * (claves separadas por ";"), motivacion, anio_ingreso, fecha_solicitud, fecha_sesion, fundador (1/0),
 	 * estado, notas.
 	 *
 	 * Busca cada fila en el padrón por número de socio y luego por correo. Si existe, completa
@@ -44,7 +44,7 @@ class RPS_CLI {
 		$enc = fgetcsv( $fh );
 		$enc = array_map( fn( $h ) => trim( preg_replace( '/^\xEF\xBB\xBF/', '', $h ) ), $enc );
 
-		$permitidos = array( 'numero', 'nombre', 'email', 'email_alt', 'celular', 'cedula', 'ruc', 'pais', 'institucion', 'tipo_institucion', 'formacion', 'ocupacion', 'especializacion', 'vinculo', 'intereses', 'motivacion', 'anio_ingreso', 'fecha_solicitud', 'fundador', 'estado', 'notas' );
+		$permitidos = array( 'numero', 'nombre', 'email', 'email_alt', 'celular', 'cedula', 'ruc', 'pais', 'institucion', 'tipo_institucion', 'formacion', 'ocupacion', 'especializacion', 'vinculo', 'intereses', 'motivacion', 'anio_ingreso', 'fecha_solicitud', 'fecha_sesion', 'fundador', 'estado', 'notas' );
 		$res        = array( 'nuevos' => 0, 'actualizados' => 0, 'cuentas_vinculadas' => 0, 'cuentas_creadas' => 0, 'omitidos' => 0 );
 		global $wpdb;
 		$t = rps_tabla( 'socios' );

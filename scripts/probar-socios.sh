@@ -39,7 +39,7 @@ ID=$(wp db query "SELECT id FROM wpw0_rps_socios WHERE email='rps-prueba-$T@exam
 
 echo "== 2. Validación"
 R=$(enviar "rps-mal-$T@example.com" "12345" "999")
-grep -q 'El RUC debe' /tmp/rps-resp.$$ && ok "rechaza un RUC sin dígito verificador" || mal "no validó el RUC ($R)"
+grep -q 'Revisá el RUC' /tmp/rps-resp.$$ && ok "rechaza un RUC sin dígito verificador" || mal "no validó el RUC ($R)"
 
 echo "== 3. Confirmación del correo"
 V=$(tail -n +$((L0+1)) $LOG | grep -o "$B/?rps_verificar=[A-Za-z0-9%]*" | tail -1)
