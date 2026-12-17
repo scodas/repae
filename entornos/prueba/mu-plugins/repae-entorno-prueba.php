@@ -2,7 +2,7 @@
 /**
  * Plugin Name: REPAE - Entorno de prueba
  * Description: Protege la copia de prueba (prueba.repae.org.py): no envía correos, no se indexa y solo la ven usuarios con sesión iniciada.
- * Version:     1.0.0
+ * Version:     1.1.0
  *
  * Instalar SOLO en la copia de prueba, en wp-content/mu-plugins/.
  */
@@ -25,6 +25,12 @@ add_filter(
 	function ( $null, $atts ) {
 		$to      = is_array( $atts['to'] ) ? implode( ', ', $atts['to'] ) : (string) $atts['to'];
 		$linea   = sprintf( "[%s] Para: %s | Asunto: %s\n", wp_date( 'Y-m-d H:i:s' ), $to, $atts['subject'] );
+		// Enlaces del mensaje, para poder seguir los flujos (confirmación, contraseña) en las pruebas.
+		if ( preg_match_all( '/href="([^"]+)"/', (string) $atts['message'], $m ) ) {
+			$linea .= '    Enlaces: ' . implode( ' ', array_unique( array_map( 'html_entity_decode', $m[1] ) ) ) . "\n";
+		}
+		$texto  = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) $atts['message'] ) ) );
+		$linea .= '    Texto: ' . mb_substr( $texto, 0, 1500 ) . "\n";
 		$archivo = WP_CONTENT_DIR . '/uploads/repae-correos-prueba.log';
 		file_put_contents( $archivo, $linea, FILE_APPEND | LOCK_EX );
 		return true; // Simula envío exitoso.
