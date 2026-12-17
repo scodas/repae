@@ -101,7 +101,7 @@ function rps_cuota_aplicable( $es_reactivacion = false, $fecha = null ) {
 	} else {
 		$detalle .= '.';
 	}
-	return array( 'monto' => $m, 'detalle' => $detalle );
+	return array( 'monto' => $m, 'detalle' => str_replace( 'Gs..', 'Gs.', $detalle ) );
 }
 
 /**
@@ -148,7 +148,7 @@ add_shortcode(
 			sprintf( 'Después: <strong>%s</strong>%s.', esc_html( rps_guaranies( rps_ajuste( 'cuota_anual' ) ) ), $n > 1 ? esc_html( sprintf( ', en un pago o hasta %d pagos de %s', $n, rps_guaranies( rps_ajuste( 'cuota_anual' ) / $n ) ) ) : '' ),
 			sprintf( 'Socios nuevos que ingresan entre julio y diciembre: <strong>%s</strong> en un solo pago, hasta fin de año.', esc_html( rps_guaranies( rps_ajuste( 'cuota_segundo_semestre' ) ) ) ),
 		);
-		return '<ul class="rps-cuotas"><li>' . implode( '</li><li>', $items ) . '</li></ul>';
+		return str_replace( 'Gs..', 'Gs.', '<ul class="rps-cuotas"><li>' . implode( '</li><li>', $items ) . '</li></ul>' );
 	}
 );
 
