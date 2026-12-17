@@ -1,0 +1,94 @@
+<?php
+/**
+ * Plugin Name:       REPAE - Gestión de socios
+ * Plugin URI:        https://github.com/scodas/repae
+ * Description:       Inscripción, admisión por la Comisión Directiva, padrón, cuentas y comunicaciones de socios de la Red Paraguaya de Evaluación.
+ * Version:           0.1.0
+ * Requires at least: 6.4
+ * Requires PHP:      8.1
+ * Author:            Red Paraguaya de Evaluación
+ * Author URI:        https://repae.org.py
+ * License:           GPL v2 or later
+ * Text Domain:       repae-socios
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+define( 'RPS_VERSION', '0.1.0' );
+define( 'RPS_DB_VERSION', '1' );
+define( 'RPS_FILE', __FILE__ );
+define( 'RPS_DIR', plugin_dir_path( __FILE__ ) );
+define( 'RPS_URL', plugin_dir_url( __FILE__ ) );
+
+require_once RPS_DIR . 'includes/datos.php';
+require_once RPS_DIR . 'includes/ajustes.php';
+require_once RPS_DIR . 'includes/correo.php';
+require_once RPS_DIR . 'includes/admision.php';
+require_once RPS_DIR . 'includes/inscripcion.php';
+require_once RPS_DIR . 'includes/mi-cuenta.php';
+require_once RPS_DIR . 'includes/cron.php';
+
+if ( is_admin() ) {
+	require_once RPS_DIR . 'includes/admin.php';
+}
+
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once RPS_DIR . 'includes/cli.php';
+}
+
+/**
+ * Activación: tablas, roles, ajustes por defecto y tarea diaria.
+ */
+function rps_activar() {
+	rps_crear_tablas();
+	rps_crear_roles();
+	rps_ajustes_por_defecto();
+	if ( ! wp_next_scheduled( 'rps_tarea_diaria' ) ) {
+		wp_schedule_event( strtotime( 'tomorrow 08:00' ), 'daily', 'rps_tarea_diaria' );
+	}
+}
+register_activation_hook( __FILE__, 'rps_activar' );
+
+function rps_desactivar() {
+	wp_clear_scheduled_hook( 'rps_tarea_diaria' );
+}
+register_deactivation_hook( __FILE__, 'rps_desactivar' );
+
+/**
+ * Actualiza la base si cambió la versión del esquema (despliegue sin reactivar).
+ */
+add_action(
+	'plugins_loaded',
+	function () {
+		if ( get_option( 'rps_db_version' ) !== RPS_DB_VERSION ) {
+			rps_activar();
+		}
+	}
+);
+
+/**
+ * Roles y permisos.
+ * - rps_gestionar: Secretaría y administradores (padrón y solicitudes).
+ * - rps_ver: Comisión Directiva (consulta).
+ * - Rol "Socio REPAE": solo lectura; edita su ficha desde el sitio.
+ */
+function rps_crear_roles() {
+	add_role( 'socio_repae', 'Socio REPAE', array( 'read' => true ) );
+	add_role( 'secretaria_repae', 'Secretaría REPAE', array( 'read' => true, 'rps_gestionar' => true, 'rps_ver' => true ) );
+	add_role( 'comision_repae', 'Comisión Directiva REPAE', array( 'read' => true, 'rps_ver' => true ) );
+
+	$admin = get_role( 'administrator' );
+	if ( $admin ) {
+		$admin->add_cap( 'rps_gestionar' );
+		$admin->add_cap( 'rps_ver' );
+	}
+}
+
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		wp_register_style( 'repae-socios', RPS_URL . 'assets/socios.css', array(), RPS_VERSION );
+	}
+);

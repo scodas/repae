@@ -1,0 +1,24 @@
+/* REPAE Socios: formularios y Mi cuenta. Hereda tipografía y colores del tema. */
+.rps-form{max-width:720px}
+.rps-form fieldset{border:1px solid #e3e3e3;border-radius:6px;padding:12px 18px 6px;margin:0 0 18px}
+.rps-form legend{font-weight:600;padding:0 6px}
+.rps-form label{display:block;font-weight:600;margin-bottom:4px}
+.rps-form input[type=text],.rps-form input[type=email],.rps-form input[type=tel],.rps-form textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #ccc;border-radius:4px;font:inherit}
+.rps-form small{display:block;color:#666;font-weight:normal;margin-top:4px}
+.rps-form .rps-check{font-weight:normal;display:flex;gap:8px;align-items:flex-start;margin:6px 0}
+.rps-form .rps-check input{margin-top:4px;flex:none}
+.rps-req{color:#c0392b}
+.rps-nota{font-size:90%;color:#666}
+.rps-oculto{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.rps-boton,.rps-form button{display:inline-block;background:#d9534f;color:#fff!important;border:0;border-radius:4px;padding:10px 20px;font-weight:600;cursor:pointer;text-decoration:none}
+.rps-boton:hover,.rps-form button:hover{background:#c9302c}
+.rps-aviso{padding:12px 16px;border-radius:6px;margin:0 0 18px;border-left:4px solid #999;background:#f6f6f6}
+.rps-aviso ul{margin:6px 0 0 18px}
+.rps-ok{border-color:#2e7d32;background:#eef7ee}
+.rps-error{border-color:#c0392b;background:#fdecea}
+.rps-bloque{margin:0 0 24px}
+.rps-tabla th{text-align:left;padding:4px 16px 4px 0;font-weight:600;vertical-align:top}
+.rps-tabla td{padding:4px 0}
+.rps-estado{display:inline-block;padding:1px 10px;border-radius:12px;background:#eee;font-size:90%}
+.rps-estado-activo{background:#d1f0d8}.rps-estado-admitido{background:#dbe9ff}.rps-estado-postulante{background:#fff3c4}
+.rps-cuotas li{margin-bottom:4px}
