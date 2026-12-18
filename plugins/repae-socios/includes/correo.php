@@ -28,6 +28,16 @@ function rps_enviar( $para, $asunto, $cuerpo, $extra = array() ) {
 /**
  * Plantilla institucional (correos y vista previa de comunicados).
  */
+/**
+ * Destinatarios de los avisos internos de Secretaría: el correo del rol y las copias de los ajustes.
+ *
+ * @return string[]
+ */
+function rps_para_secretaria() {
+	$copias = preg_split( '/[\s,;]+/', (string) rps_ajuste( 'avisos_secretaria_copia' ), -1, PREG_SPLIT_NO_EMPTY );
+	return array_values( array_unique( array_filter( array_merge( array( rps_ajuste( 'correo_secretaria' ) ), $copias ), 'is_email' ) ) );
+}
+
 function rps_html_correo( $cuerpo, $pie = '' ) {
 	$responder = rps_ajuste( 'correo_responder' );
 	return '<!doctype html><html><body style="margin:0;padding:0;background:#f4f5f7">'
@@ -85,7 +95,7 @@ function rps_correo_aviso_secretaria( $socio ) {
 		. '</table>'
 		. '<p>Queda en la lista de solicitudes para la próxima sesión de la Comisión Directiva.</p>'
 		. rps_boton( $url, 'Ver la solicitud' );
-	return rps_enviar( rps_ajuste( 'correo_secretaria' ), 'Solicitud de membresía: ' . $socio->nombre, $cuerpo );
+	return rps_enviar( rps_para_secretaria(), 'Solicitud de membresía: ' . $socio->nombre, $cuerpo );
 }
 
 /**
@@ -140,7 +150,7 @@ function rps_correo_recordatorio_secretaria( $pendientes ) {
 		. '<ul>' . $items . '</ul>'
 		. '<p>Si la Comisión ya las votó, registrá la decisión en el panel. Si no, quedan para la próxima sesión.</p>'
 		. rps_boton( admin_url( 'admin.php?page=rps-socios&estado=postulante' ), 'Ver solicitudes' );
-	return rps_enviar( rps_ajuste( 'correo_secretaria' ), 'Solicitudes de membresía pendientes', $cuerpo );
+	return rps_enviar( rps_para_secretaria(), 'Solicitudes de membresía pendientes', $cuerpo );
 }
 
 /* ---------------------------------------------------------------------------
@@ -249,12 +259,12 @@ function rps_correo_pedido_excepcion( $s, $mensaje ) {
 		. '<blockquote style="border-left:3px solid #d6dae3;margin:0;padding:4px 12px;color:#374151">' . nl2br( esc_html( $mensaje ) ) . '</blockquote>'
 		. '<p>Si la Comisión Directiva la aprueba, registrá la excepción en la ficha: el socio no pasa a inactivo en el corte.</p>'
 		. rps_boton( admin_url( 'admin.php?page=rps-socios&ver=' . (int) $s->id ), 'Ver la ficha' );
-	return rps_enviar( rps_ajuste( 'correo_secretaria' ), 'Pedido de facilidades de pago: ' . $s->nombre, $cuerpo );
+	return rps_enviar( rps_para_secretaria(), 'Pedido de facilidades de pago: ' . $s->nombre, $cuerpo );
 }
 
 function rps_correo_ficha_nueva( $s, $post_id ) {
 	$cuerpo = '<p><strong>' . esc_html( $s->nombre ) . '</strong> completó por primera vez su ficha del Directorio.</p>'
 		. '<p>Revisala: si algo no corresponde, se puede ocultar desde la ficha del socio (quitando la autorización) o editar en Profesionales.</p>'
 		. rps_boton( get_permalink( $post_id ), 'Ver la ficha publicada' );
-	return rps_enviar( rps_ajuste( 'correo_secretaria' ), 'Ficha nueva en el Directorio: ' . $s->nombre, $cuerpo );
+	return rps_enviar( rps_para_secretaria(), 'Ficha nueva en el Directorio: ' . $s->nombre, $cuerpo );
 }

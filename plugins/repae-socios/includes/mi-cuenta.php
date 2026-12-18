@@ -91,7 +91,7 @@ function rps_shortcode_mi_cuenta() {
 	$html .= '<label class="rps-check"><input type="checkbox" name="autoriza_directorio" value="1"' . checked( (int) $socio->autoriza_directorio, 1, false ) . '> Autorizo publicar mi ficha en el Directorio mientras sea socio activo.</label>';
 	$html .= '<label class="rps-check"><input type="checkbox" name="acepta_comunicaciones" value="1"' . checked( (int) $socio->acepta_comunicaciones, 1, false ) . '> Quiero recibir comunicaciones informativas de la red.</label>';
 	$html .= '</fieldset><p><button type="submit" class="rps-boton">Guardar</button></p>';
-	$html .= '<p class="rps-nota">Para cambiar tu nombre, cédula, RUC o correo principal, escribí a ' . esc_html( rps_ajuste( 'correo_secretaria' ) ) . '. Ver el <a href="' . esc_url( rps_url_pagina( 'aviso', '/aviso-de-datos/' ) ) . '">aviso de tratamiento de datos</a>.</p>';
+	$html .= '<p class="rps-nota">¿Algo no funciona o tenés dudas? Escribí a <a href="mailto:' . esc_attr( rps_ajuste( 'correo_responder' ) ) . '">' . esc_html( rps_ajuste( 'correo_responder' ) ) . '</a>. Para cambiar tu nombre, cédula, RUC o correo principal, escribí a ' . esc_html( rps_ajuste( 'correo_secretaria' ) ) . '. Ver el <a href="' . esc_url( rps_url_pagina( 'aviso', '/aviso-de-datos/' ) ) . '">aviso de tratamiento de datos</a>.</p>';
 	$html .= '</form>';
 	return $html;
 }

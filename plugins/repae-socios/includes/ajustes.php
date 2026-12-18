@@ -31,6 +31,7 @@ function rps_ajustes_defecto() {
 		'envios_diarios'         => 250,
 		'envios_lote'            => 20,
 		'lista_comision'         => '',
+		'avisos_secretaria_copia' => '',
 		'pagina_comunicados'     => 0,
 		'pagina_inscripcion'     => 0,
 		'pagina_mi_cuenta'       => 0,
@@ -224,6 +225,8 @@ function rps_pantalla_ajustes() {
 		}
 		$correos                  = preg_split( '/[\s,;]+/', (string) wp_unslash( $_POST['lista_comision'] ?? '' ), -1, PREG_SPLIT_NO_EMPTY );
 		$nuevo['lista_comision']  = implode( ', ', array_unique( array_filter( array_map( 'sanitize_email', $correos ) ) ) );
+		$copias                   = preg_split( '/[\s,;]+/', (string) wp_unslash( $_POST['avisos_secretaria_copia'] ?? '' ), -1, PREG_SPLIT_NO_EMPTY );
+		$nuevo['avisos_secretaria_copia'] = implode( ', ', array_unique( array_filter( array_map( 'sanitize_email', $copias ) ) ) );
 		$recs                   = array_filter( array_map( 'trim', explode( ',', $nuevo['recordatorios'] ) ), 'rps_mmdd_valido' );
 		$nuevo['recordatorios'] = implode( ', ', $recs );
 		update_option( 'rps_ajustes', $nuevo );
@@ -240,6 +243,7 @@ function rps_pantalla_ajustes() {
 	foreach ( $campos_numero as $k => $l ) {
 		printf( '<tr><th><label for="%1$s">%2$s</label></th><td><input type="number" min="0" id="%1$s" name="%1$s" value="%3$s"></td></tr>', esc_attr( $k ), esc_html( $l ), esc_attr( rps_ajuste( $k ) ) );
 	}
+	printf( '<tr><th><label for="avisos_secretaria_copia">Copia de los avisos de Secretaría</label></th><td><input class="large-text" id="avisos_secretaria_copia" name="avisos_secretaria_copia" value="%s"><p class="description">Correos que también reciben las solicitudes nuevas, los recordatorios de solicitudes pendientes, los pedidos de facilidades y las fichas nuevas del Directorio. Separados por coma.</p></td></tr>', esc_attr( rps_ajuste( 'avisos_secretaria_copia' ) ) );
 	printf( '<tr><th><label for="lista_comision">Lista "Comisión Directiva": correos de sus integrantes</label></th><td><textarea class="large-text" rows="3" id="lista_comision" name="lista_comision">%s</textarea><p class="description">Separados por coma. Se actualiza cuando cambia la Comisión.</p></td></tr>', esc_textarea( rps_ajuste( 'lista_comision' ) ) );
 	foreach ( $paginas as $k => $l ) {
 		echo '<tr><th>' . esc_html( $l ) . '</th><td>';
