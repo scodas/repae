@@ -62,7 +62,7 @@ function rps_lista_recibir( $m ) {
 	$asunto  = trim( wp_strip_all_tags( (string) ( $m['subject'] ?? '' ) ) );
 
 	// Bucles y respuestas automáticas.
-	$propios = array_filter( array( strtolower( (string) rps_ajuste( 'lista_direccion' ) ), strtolower( (string) rps_ajuste( 'correo_responder' ) ), strtolower( (string) get_option( 'admin_email' ) ) ) );
+	$propios = array_filter( array( strtolower( (string) rps_ajuste( 'lista_direccion' ) ), strtolower( (string) rps_ajuste( 'correo_responder' ) ), strtolower( (string) apply_filters( 'wp_mail_from', 'wordpress@' . wp_parse_url( home_url(), PHP_URL_HOST ) ) ) ) );
 	$auto    = strtolower( (string) ( $headers['auto-submitted'] ?? 'no' ) );
 	if ( ! $de || in_array( $de, $propios, true ) || isset( $headers['list-id'] ) || isset( $headers['x-rps-lista'] ) || ( 'no' !== $auto && '' !== $auto )
 		|| preg_match( '/^(bulk|junk|list|auto_reply)$/', strtolower( (string) ( $headers['precedence'] ?? '' ) ) ) || preg_match( '/^(mailer-daemon|postmaster|no-?reply)@/', $de ) ) {
