@@ -301,6 +301,15 @@ class RPS_CLI {
 	}
 
 	/**
+	 * Procesa un correo crudo leído de la entrada estándar, como lo haría el forwarder de cPanel.
+	 *
+	 * @subcommand lista-crudo
+	 */
+	public function lista_crudo() {
+		WP_CLI::log( wp_json_encode( rps_lista_recibir_crudo( stream_get_contents( STDIN ) ) ) );
+	}
+
+	/**
 	 * Lee el buzón de la lista ahora.
 	 *
 	 * @subcommand lista-leer
