@@ -119,6 +119,40 @@ wp eval 'wp_set_current_user('"$UID_ADMIN"'); if(!function_exists("rps_pantalla_
 wp eval 'wp_set_current_user('"$UID_ADMIN"'); if(!function_exists("rps_pantalla_pagos")) require RPS_DIR."includes/admin.php"; ob_start(); rps_pantalla_pagos(); $h=ob_get_clean(); echo strpos($h,"Ingresos por cuotas")!==false ? "OK   panel de pagos\n" : "FALLA panel de pagos\n";'
 wp eval 'wp_set_current_user('"$UID_ADMIN"'); if(!function_exists("rps_pantalla_asamblea")) require RPS_DIR."includes/admin.php"; ob_start(); rps_pantalla_asamblea(); $h=ob_get_clean(); echo strpos($h,"Quórum")!==false ? "OK   padrón para asamblea\n" : "FALLA asamblea\n";'
 
+echo "== 10b. Comunicados (fase 3)"
+wp db query "SHOW TABLES LIKE 'wpw0_rps_envios%'" --skip-column-names | wc -l | grep -q 2 && ok "tablas de comunicados" || mal "faltan las tablas de comunicados"
+EM="rps-prueba-$T@example.com"
+wp eval 'foreach(rps_destinatarios("interes:eventos","administrativo") as $d) if($d["email"]==="'"$EM"'") echo "si";' | grep -q si && ok "lista por interés incluye al socio de prueba" || mal "lista por interés"
+COM_ANT=$(wp eval 'echo rps_ajuste("lista_comision");')
+wp eval '$a=get_option("rps_ajustes"); $a["lista_comision"]="'"$EM"', rps-cd-'"$T"'@example.com"; update_option("rps_ajustes",$a);'
+L1=$(wc -l < $LOG)
+EID=$(wp eval 'wp_set_current_user('"$UID_ADMIN"'); $id=rps_envio_guardar(array("asunto"=>"Prueba automática '"$T"'","cuerpo"=>"<p>Hola, {nombre}:</p><p>Texto de prueba.</p>","lista"=>"comision","tipo"=>"administrativo","publicar"=>1)); echo $id;')
+wp eval 'echo rps_envio_encolar('"$EID"');' | grep -q 2 && ok "comunicado en cola para 2 destinatarios" || mal "encolar"
+wp repae-socios cola --max=10 | grep -q 'Enviados 2' && ok "la cola envía la tanda" || mal "cola"
+wp db query "SELECT estado FROM wpw0_rps_envios WHERE id=$EID" --skip-column-names | grep -q enviado && ok "comunicado marcado como enviado" || mal "estado del comunicado"
+tail -n +$((L1+1)) $LOG | grep -q "$EM | Asunto: Prueba automática $T" && ok "el correo sale con su asunto" || mal "no está el correo del comunicado en el log"
+tail -n +$((L1+1)) $LOG | grep -A6 "$EM | Asunto: Prueba automática $T" | grep -q "Hola, Persona" && ok "saludo personalizado con {nombre}" || mal "{nombre} sin reemplazar"
+wp eval '$a=get_option("rps_ajustes"); $a["lista_comision"]="'"$COM_ANT"'"; update_option("rps_ajustes",$a);'
+wp repae-socios crear-paginas >/dev/null 2>&1
+curl -s -A "$UA" -b "$CK2" "$B/comunicados/" | grep -q "Prueba automática $T" && ok "archivo de comunicados para el socio" || mal "archivo de comunicados"
+curl -s -A "$UA" "$B/comunicados/" -b "wordpress_test_cookie=1" | grep -q "Prueba automática $T" && mal "el archivo se ve sin sesión" || ok "el archivo pide sesión"
+wp db query "UPDATE wpw0_rps_socios SET acepta_comunicaciones=1 WHERE id=$ID"
+BAJA=$(wp eval 'echo rps_url_baja('"$ID"');')
+curl -s -A "$UA" -b "$COOKIE" "$BAJA" | grep -q "No quiero recibir" && ok "página de baja" || mal "página de baja"
+curl -s -A "$UA" -b "$COOKIE" -o /dev/null -X POST --form-string "List-Unsubscribe=One-Click" "$BAJA"
+wp db query "SELECT acepta_comunicaciones FROM wpw0_rps_socios WHERE id=$ID" --skip-column-names | grep -q 0 && ok "baja en un clic" || mal "baja en un clic"
+wp eval 'foreach(rps_destinatarios("vigentes","informativo") as $d) if($d["email"]==="'"$EM"'") echo "si";' | grep -q si && mal "sigue en la lista informativa" || ok "sin comunicados informativos tras la baja"
+wp eval 'foreach(rps_destinatarios("vigentes","administrativo") as $d) if($d["email"]==="'"$EM"'") echo "si";' | grep -q si && ok "los administrativos le siguen llegando" || mal "excluido de los administrativos"
+curl -s -A "$UA" -b "$COOKIE" "${BAJA%-*}-0000000000000000" | grep -q "no es válido" && ok "rechaza un enlace de baja falso" || mal "enlace de baja falso"
+WH=$(wp eval 'echo rps_url_webhook();')
+curl -s -A "$UA" -H 'Content-Type: application/json' -d '{"event":"hard_bounce","email":"'"$EM"'"}' "$WH" | grep -q '"procesados":1' && ok "webhook de Brevo" || mal "webhook"
+wp db query "SELECT entrega FROM wpw0_rps_envios_dest WHERE envio_id=$EID AND email='$EM'" --skip-column-names | grep -q rebote && ok "rebote registrado en el destinatario" || mal "rebote no registrado"
+C=$(curl -s -A "$UA" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"event":"spam","email":"x@example.com"}' "${WH%clave=*}clave=mala")
+[ "$C" = "401" ] || [ "$C" = "403" ] && ok "webhook rechaza una clave falsa ($C)" || mal "webhook sin clave: $C"
+wp eval 'wp_set_current_user('"$UID_ADMIN"'); require_once RPS_DIR."includes/admin.php"; require_once RPS_DIR."includes/admin-envios.php"; require_once RPS_DIR."includes/panel.php"; ob_start(); rps_pantalla_panel(); $h=ob_get_clean(); echo strpos($h,"con membresía vigente")!==false ? "OK   panel de la Comisión\n" : "FALLA panel de la Comisión\n"; $_GET["nuevo"]=1; ob_start(); rps_pantalla_comunicados(); $h=ob_get_clean(); echo strpos($h,"rps_conteo")!==false ? "OK   formulario de comunicado\n" : "FALLA formulario de comunicado\n"; unset($_GET["nuevo"]); $_GET["ver"]='"$EID"'; ob_start(); rps_pantalla_comunicados(); $h=ob_get_clean(); echo strpos($h,"Destinatarios (2)")!==false ? "OK   detalle del comunicado\n" : "FALLA detalle del comunicado\n";' | tee /tmp/rps-p3.$$
+grep -c FALLA /tmp/rps-p3.$$ >/dev/null && FALLAS=$((${FALLAS:-0}+$(grep -c FALLA /tmp/rps-p3.$$))); rm -f /tmp/rps-p3.$$
+wp db query "DELETE d FROM wpw0_rps_envios_dest d JOIN wpw0_rps_envios e ON e.id=d.envio_id WHERE e.asunto LIKE 'Prueba automática%'; DELETE FROM wpw0_rps_envios WHERE asunto LIKE 'Prueba automática%';"
+
 echo "== 11. Limpieza de los datos de prueba"
 for U in $(wp user list --search="*@example.com" --field=ID); do wp post delete $(wp post list --post_type=profesional --author=$U --post_status=any --field=ID) --force >/dev/null 2>&1; wp user delete $U --yes >/dev/null; done
 for F in $(wp db query "SELECT p.comprobante FROM wpw0_rps_pagos p JOIN wpw0_rps_socios s ON s.id=p.socio_id WHERE s.email LIKE 'rps-%@example.com' AND p.comprobante IS NOT NULL" --skip-column-names); do rm -f "$(wp eval 'echo rps_dir_privado();')/$F"; done

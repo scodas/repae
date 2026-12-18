@@ -35,8 +35,11 @@ add_filter(
 		if ( $user instanceof WP_User && in_array( 'tesoreria_repae', (array) $user->roles, true ) && ! $user->has_cap( 'edit_posts' ) ) {
 			return admin_url( 'admin.php?page=rps-pagos' );
 		}
-		if ( $user instanceof WP_User && array_intersect( array( 'secretaria_repae', 'comision_repae' ), (array) $user->roles ) && ! $user->has_cap( 'edit_posts' ) ) {
+		if ( $user instanceof WP_User && in_array( 'secretaria_repae', (array) $user->roles, true ) && ! $user->has_cap( 'edit_posts' ) ) {
 			return admin_url( 'admin.php?page=rps-socios' );
+		}
+		if ( $user instanceof WP_User && array_intersect( array( 'comision_repae', 'presidencia_repae' ), (array) $user->roles ) && ! $user->has_cap( 'edit_posts' ) ) {
+			return admin_url( 'admin.php?page=rps-panel' );
 		}
 		return $destino;
 	},

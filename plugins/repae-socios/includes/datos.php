@@ -108,6 +108,50 @@ function rps_crear_tablas() {
 		) $charset;"
 	);
 
+	// Fase 3: comunicados a socios y su cola de envío.
+	$envios = rps_tabla( 'envios' );
+	dbDelta(
+		"CREATE TABLE $envios (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			asunto varchar(255) NOT NULL DEFAULT '',
+			cuerpo longtext,
+			lista varchar(60) NOT NULL DEFAULT '',
+			tipo varchar(20) NOT NULL DEFAULT 'informativo',
+			estado varchar(20) NOT NULL DEFAULT 'borrador',
+			publicar tinyint(1) NOT NULL DEFAULT 0,
+			total int(10) unsigned NOT NULL DEFAULT 0,
+			enviados int(10) unsigned NOT NULL DEFAULT 0,
+			fallidos int(10) unsigned NOT NULL DEFAULT 0,
+			autor_id bigint(20) unsigned DEFAULT NULL,
+			created_at datetime NOT NULL,
+			updated_at datetime NOT NULL,
+			encolado_at datetime DEFAULT NULL,
+			enviado_at datetime DEFAULT NULL,
+			PRIMARY KEY  (id),
+			KEY estado (estado)
+		) $charset;"
+	);
+	$dest = rps_tabla( 'envios_dest' );
+	dbDelta(
+		"CREATE TABLE $dest (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			envio_id bigint(20) unsigned NOT NULL,
+			socio_id bigint(20) unsigned DEFAULT NULL,
+			nombre varchar(200) NOT NULL DEFAULT '',
+			email varchar(190) NOT NULL DEFAULT '',
+			estado varchar(20) NOT NULL DEFAULT 'pendiente',
+			intentos tinyint(3) unsigned NOT NULL DEFAULT 0,
+			error varchar(255) DEFAULT NULL,
+			entrega varchar(20) DEFAULT NULL,
+			enviado_at datetime DEFAULT NULL,
+			PRIMARY KEY  (id),
+			UNIQUE KEY envio_email (envio_id,email),
+			KEY estado (estado),
+			KEY email (email),
+			KEY enviado_at (enviado_at)
+		) $charset;"
+	);
+
 	update_option( 'rps_db_version', RPS_DB_VERSION );
 }
 

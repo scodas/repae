@@ -13,22 +13,30 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string|array $para
  * @param string       $asunto
  * @param string       $cuerpo HTML del contenido (ya escapado).
+ * @param array        $extra  'headers' (encabezados adicionales) y 'pie' (HTML al final del pie).
  */
-function rps_enviar( $para, $asunto, $cuerpo ) {
+function rps_enviar( $para, $asunto, $cuerpo, $extra = array() ) {
 	$cuerpo    = str_replace( 'Gs..', 'Gs.', $cuerpo );
 	$responder = rps_ajuste( 'correo_responder' );
-	$headers   = array( 'Content-Type: text/html; charset=UTF-8' );
+	$headers   = array_merge( array( 'Content-Type: text/html; charset=UTF-8' ), (array) ( $extra['headers'] ?? array() ) );
 	if ( $responder ) {
 		$headers[] = 'Reply-To: Red Paraguaya de Evaluación <' . $responder . '>';
 	}
-	$html = '<!doctype html><html><body style="margin:0;padding:0;background:#f4f5f7">'
+	return wp_mail( $para, $asunto, rps_html_correo( $cuerpo, $extra['pie'] ?? '' ), $headers );
+}
+
+/**
+ * Plantilla institucional (correos y vista previa de comunicados).
+ */
+function rps_html_correo( $cuerpo, $pie = '' ) {
+	$responder = rps_ajuste( 'correo_responder' );
+	return '<!doctype html><html><body style="margin:0;padding:0;background:#f4f5f7">'
 		. '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f4f5f7;padding:24px 0"><tr><td align="center">'
 		. '<table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f2937">'
 		. '<tr><td style="background:#d9534f;color:#ffffff;padding:16px 24px;border-radius:8px 8px 0 0;font-size:17px;font-weight:bold">Red Paraguaya de Evaluación</td></tr>'
 		. '<tr><td style="padding:24px">' . $cuerpo . '</td></tr>'
-		. '<tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280">REPAE · <a href="' . esc_url( home_url( '/' ) ) . '" style="color:#6b7280">repae.org.py</a> · ' . esc_html( $responder ) . '</td></tr>'
+		. '<tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb;font-size:12px;color:#6b7280">REPAE · <a href="' . esc_url( home_url( '/' ) ) . '" style="color:#6b7280">repae.org.py</a> · ' . esc_html( $responder ) . $pie . '</td></tr>'
 		. '</table></td></tr></table></body></html>';
-	return wp_mail( $para, $asunto, $html, $headers );
 }
 
 function rps_boton( $url, $texto ) {
