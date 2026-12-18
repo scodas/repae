@@ -31,7 +31,9 @@ function rps_ficha_visible( $user_id ) {
 add_action(
 	'pre_get_posts',
 	function ( $q ) {
-		if ( is_admin() && ! wp_doing_ajax() ) {
+		// Solo en el sitio público (páginas, búsquedas por AJAX y API). El escritorio,
+		// WP-CLI y las tareas programadas ven todas las fichas.
+		if ( ( is_admin() && ! wp_doing_ajax() ) || wp_doing_cron() || ( defined( 'WP_CLI' ) && WP_CLI ) ) {
 			return;
 		}
 		$tipo = (array) $q->get( 'post_type' );

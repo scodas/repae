@@ -30,6 +30,7 @@ function rps_dir_privado() {
 			file_put_contents( $base . '/.htaccess', "Require all denied\nDeny from all\n" );
 		}
 	}
+	@chmod( $base, 0700 ); // phpcs:ignore
 	if ( ! file_exists( $base . '/index.php' ) ) {
 		file_put_contents( $base . '/index.php', "<?php // Silencio.\n" );
 	}
