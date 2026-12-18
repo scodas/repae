@@ -251,6 +251,40 @@ function rps_lista_armado( $e, $socio_id, $nombre ) {
 }
 
 /* ---------------------------------------------------------------------------
+ * Recepción por tubería (forwarder de cPanel): el correo crudo llega por la entrada estándar
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Procesa un correo crudo (RFC 822). Lo escribe como buzón mbox temporal y lo lee con la extensión imap.
+ */
+function rps_lista_recibir_crudo( $crudo ) {
+	if ( ! rps_lista_activa() ) {
+		return array( 'estado' => 'ignorado', 'motivo' => 'lista apagada' );
+	}
+	if ( ! function_exists( 'imap_open' ) ) {
+		rps_registrar( null, 'lista', 'No se pudo leer un correo de la lista: falta la extensión imap de PHP.' );
+		return array( 'estado' => 'error' );
+	}
+	$tmp   = tempnam( get_temp_dir(), 'rps-lista' );
+	$crudo = preg_replace( '/^(>*From )/m', '>$1', str_replace( "\r\n", "\n", $crudo ) );
+	file_put_contents( $tmp, 'From rps-lista ' . gmdate( 'D M j H:i:s Y' ) . "\n" . $crudo . "\n" ); // phpcs:ignore
+	$imap = @imap_open( $tmp, '', '', OP_READONLY ); // phpcs:ignore
+	if ( ! $imap ) {
+		rps_registrar( null, 'lista', 'No se pudo leer un correo de la lista: ' . imap_last_error() );
+		imap_errors();
+		@unlink( $tmp ); // phpcs:ignore
+		return array( 'estado' => 'error' );
+	}
+	$m = rps_lista_parsear( $imap, 1 );
+	imap_close( $imap );
+	imap_errors();
+	@unlink( $tmp ); // phpcs:ignore
+	$r = rps_lista_recibir( $m );
+	update_option( 'rps_lista_ultimo', wp_date( 'j/n/Y H:i' ) . ': último correo recibido de ' . ( $m['from_email'] ?: '?' ) . ' (' . $r['estado'] . ')', false );
+	return $r;
+}
+
+/* ---------------------------------------------------------------------------
  * Lectura del buzón por IMAP
  * ------------------------------------------------------------------------- */
 

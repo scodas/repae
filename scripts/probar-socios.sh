@@ -181,6 +181,11 @@ MU2=$(wp eval 'echo rps_lista_url_moderar('"$LID2"');')
 curl -s -A "$UA" -b "$COOKIE" -o /dev/null -X POST --form-string accion=rechazar --form-string "motivo=Fuera de tema" "$MU2"
 wp db query "SELECT estado FROM wpw0_rps_envios WHERE id=$LID2" --skip-column-names | grep -q rechazado && ok "rechazo en moderación" || mal "rechazo"
 tail -n +$((L2+1)) $LOG | grep -A3 "$EM | Asunto: Sobre tu mensaje a la lista" | grep -q "Fuera de tema" && ok "aviso de rechazo con motivo" || mal "aviso de rechazo"
+printf 'From: Persona <%s>\nTo: socios-prueba@example.com\nSubject: =?UTF-8?B?Q29ycmVvIGNydWRvIMOx?= %s\nMessage-ID: <crudo-%s@example.com>\nMIME-Version: 1.0\nContent-Type: multipart/mixed; boundary="xx"\n\n--xx\nContent-Type: text/plain; charset=UTF-8\n\nFrom the field: texto del correo crudo\n--xx\nContent-Type: application/pdf; name="informe.pdf"\nContent-Disposition: attachment; filename="informe.pdf"\nContent-Transfer-Encoding: base64\n\nJVBERi0xLjQKJcfsj6IK\n--xx--\n' "$EM" "$T" "$T" > /tmp/rps-crudo.$$
+R=$(wp repae-socios lista-crudo < /tmp/rps-crudo.$$); rm -f /tmp/rps-crudo.$$
+CID=$(echo "$R" | grep -o '"id":[0-9]*' | cut -d: -f2)
+[[ "$R" == *moderacion* ]] && ok "correo crudo por tubería en moderación" || mal "correo crudo: $R"
+wp db query "SELECT asunto, cuerpo FROM wpw0_rps_envios WHERE id=${CID:-0}" --skip-column-names | grep -q "Correo crudo ñ $T.*From the field.*informe.pdf" && ok "asunto, texto y adjunto del correo crudo" || mal "contenido del correo crudo"
 grep -c FALLA /tmp/rps-p4.$$ >/dev/null && FALLAS=$((${FALLAS:-0}+$(grep -c FALLA /tmp/rps-p4.$$))); rm -f /tmp/rps-p4.$$
 wp repae-socios cola --max=100 >/dev/null
 echo "$AJ_ANT" | wp option update rps_ajustes --format=json >/dev/null
