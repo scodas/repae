@@ -260,6 +260,100 @@ class RPS_CLI {
 	}
 
 	/**
+	 * Corre el ciclo anual para una fecha (aviso de cuota, recordatorios, corte).
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--fecha=<fecha>]
+	 * : Fecha Y-m-d a simular como "hoy". Por defecto, hoy.
+	 *
+	 * [--simular]
+	 * : Muestra lo que haría sin cambiar estados ni enviar correos.
+	 *
+	 * [--forzar]
+	 * : Vuelve a correr eventos ya hechos en ese año (solo para pruebas).
+	 */
+	public function ciclo( $args, $assoc ) {
+		$fecha = $assoc['fecha'] ?? null;
+		if ( $fecha && ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $fecha ) ) {
+			WP_CLI::error( 'Fecha con formato Y-m-d.' );
+		}
+		if ( ! empty( $assoc['forzar'] ) ) {
+			$anio  = (int) substr( $fecha ?: wp_date( 'Y-m-d' ), 0, 4 );
+			$hecho = get_option( 'rps_ciclo_hecho', array() );
+			foreach ( array_keys( $hecho ) as $k ) {
+				if ( 0 === strpos( $k, $anio . ':' ) ) {
+					unset( $hecho[ $k ] );
+				}
+			}
+			update_option( 'rps_ciclo_hecho', $hecho, false );
+		}
+		foreach ( rps_ciclo_eventos( (int) substr( $fecha ?: wp_date( 'Y-m-d' ), 0, 4 ) ) as $e => $f ) {
+			WP_CLI::log( "Evento $e: $f" );
+		}
+		$log = rps_ciclo_ejecutar( $fecha, ! empty( $assoc['simular'] ) );
+		foreach ( $log as $l ) {
+			WP_CLI::log( $l );
+		}
+		WP_CLI::success( $log ? count( $log ) . ' evento(s).' : 'Ningún evento para esa fecha.' );
+	}
+
+	/**
+	 * Registra y confirma un pago (por ejemplo, uno anterior al sistema).
+	 *
+	 * ## OPTIONS
+	 *
+	 * --numero=<numero>
+	 * : Número de socio.
+	 *
+	 * --monto=<monto>
+	 * : Monto en guaraníes.
+	 *
+	 * --fecha=<fecha>
+	 * : Fecha del pago (Y-m-d).
+	 *
+	 * [--anio=<anio>]
+	 * : Cuota a la que se imputa. Por defecto, el año de la fecha.
+	 *
+	 * [--medio=<medio>]
+	 * : transferencia, efectivo o deposito.
+	 *
+	 * [--nota=<nota>]
+	 * : Nota interna.
+	 *
+	 * [--avisar]
+	 * : Envía la constancia de pago al socio.
+	 *
+	 * @subcommand registrar-pago
+	 */
+	public function registrar_pago( $args, $assoc ) {
+		global $wpdb;
+		$s = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM ' . rps_tabla( 'socios' ) . ' WHERE numero = %d', $assoc['numero'] ) );
+		if ( ! $s ) {
+			WP_CLI::error( 'No existe ese número de socio.' );
+		}
+		$id = rps_cargar_pago(
+			$s,
+			array(
+				'monto'      => absint( $assoc['monto'] ),
+				'fecha_pago' => $assoc['fecha'],
+				'anio'       => absint( $assoc['anio'] ?? 0 ),
+				'medio'      => $assoc['medio'] ?? 'transferencia',
+				'nota'       => $assoc['nota'] ?? null,
+			)
+		);
+		if ( is_wp_error( $id ) ) {
+			WP_CLI::error( $id->get_error_message() );
+		}
+		$r = rps_confirmar_pago( $id, null, ! empty( $assoc['avisar'] ) );
+		if ( is_wp_error( $r ) ) {
+			WP_CLI::error( $r->get_error_message() );
+		}
+		$s = rps_obtener( $s->id );
+		WP_CLI::success( "Pago $id confirmado. {$s->nombre}: " . rps_estado_nombre( $s->estado ) );
+	}
+
+	/**
 	 * Ejecuta ahora la tarea diaria (recordatorio a Secretaría y limpieza).
 	 *
 	 * @subcommand tarea-diaria

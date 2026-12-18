@@ -24,6 +24,10 @@ function rps_ajustes_defecto() {
 		'cuota_temprana_hasta'   => '02-28',
 		'cuota_segundo_semestre' => 150000,
 		'cuotas_maximas'         => 3,
+		'aviso_anual'            => '01-05',
+		'recordatorios'          => '02-20, 05-15, 06-15',
+		'fecha_corte'            => '06-30',
+		'comprobante_mb'         => 5,
 		'pagina_inscripcion'     => 0,
 		'pagina_mi_cuenta'       => 0,
 		'pagina_aviso'           => 0,
@@ -35,6 +39,10 @@ function rps_ajustes_defecto() {
 function rps_ajustes_por_defecto() {
 	$actual = get_option( 'rps_ajustes', array() );
 	update_option( 'rps_ajustes', array_merge( rps_ajustes_defecto(), is_array( $actual ) ? $actual : array() ) );
+}
+
+function rps_mmdd_valido( $v ) {
+	return (bool) preg_match( '/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/', (string) $v );
 }
 
 function rps_ajuste( $clave ) {
@@ -170,12 +178,16 @@ function rps_pantalla_ajustes() {
 		'banco_swift'          => 'Código SWIFT',
 		'banco_nota'           => 'Nota sobre la cuenta',
 		'cuota_temprana_hasta' => 'Fin del descuento (MM-DD)',
+		'aviso_anual'          => 'Aviso de la cuota anual a los socios (MM-DD; el 1 de enero es feriado)',
+		'recordatorios'        => 'Recordatorios de pago (MM-DD separados por coma)',
+		'fecha_corte'          => 'Corte: quien no completó el pago pasa a inactivo (MM-DD)',
 	);
 	$campos_numero = array(
 		'cuota_anual'            => 'Cuota anual (Gs.)',
 		'cuota_temprana'         => 'Cuota con descuento (Gs.)',
 		'cuota_segundo_semestre' => 'Cuota de ingreso del segundo semestre (Gs.)',
 		'cuotas_maximas'         => 'Cantidad máxima de pagos de la anualidad',
+		'comprobante_mb'         => 'Tamaño máximo del comprobante (MB)',
 	);
 	$paginas = array(
 		'pagina_inscripcion' => 'Página de inscripción',
@@ -198,9 +210,13 @@ function rps_pantalla_ajustes() {
 		foreach ( $paginas as $k => $l ) {
 			$nuevo[ $k ] = absint( $_POST[ $k ] ?? 0 );
 		}
-		if ( ! preg_match( '/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/', $nuevo['cuota_temprana_hasta'] ) ) {
-			$nuevo['cuota_temprana_hasta'] = '02-28';
+		foreach ( array( 'cuota_temprana_hasta' => '02-28', 'aviso_anual' => '01-05', 'fecha_corte' => '06-30' ) as $k => $def ) {
+			if ( ! rps_mmdd_valido( $nuevo[ $k ] ) ) {
+				$nuevo[ $k ] = $def;
+			}
 		}
+		$recs                   = array_filter( array_map( 'trim', explode( ',', $nuevo['recordatorios'] ) ), 'rps_mmdd_valido' );
+		$nuevo['recordatorios'] = implode( ', ', $recs );
 		update_option( 'rps_ajustes', $nuevo );
 		rps_registrar( null, 'ajustes', 'Ajustes actualizados' );
 		echo '<div class="notice notice-success"><p>Ajustes guardados.</p></div>';

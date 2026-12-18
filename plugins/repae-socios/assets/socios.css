@@ -22,3 +22,14 @@
 .rps-estado{display:inline-block;padding:1px 10px;border-radius:12px;background:#eee;font-size:90%}
 .rps-estado-activo{background:#d1f0d8}.rps-estado-admitido{background:#dbe9ff}.rps-estado-postulante{background:#fff3c4}
 .rps-cuotas li{margin-bottom:4px}
+.rps-boton-sec{background:#2b3a67}
+.rps-boton-sec:hover{background:#1f2b4e}
+.rps-saldo{background:#f6f6f6;border-radius:6px;padding:12px 16px;margin:0 0 14px}
+.rps-saldo p{margin:0 0 6px}
+.rps-barra{height:10px;background:#e3e3e3;border-radius:5px;overflow:hidden}
+.rps-barra span{display:block;height:10px;background:#2e7d32}
+.rps-lista{width:100%;margin:0 0 16px;border-collapse:collapse}
+.rps-lista th,.rps-lista td{border-bottom:1px solid #eee;padding:6px 8px}
+.rps-pago-confirmado{background:#d1f0d8}.rps-pago-en_revision{background:#fff3c4}.rps-pago-rechazado{background:#fbdada}
+.rps-estado-por_renovar{background:#ffe2c6}.rps-estado-inactivo{background:#eee;color:#666}
+.rps-detalles{margin-top:12px}.rps-detalles summary{cursor:pointer;font-weight:600}

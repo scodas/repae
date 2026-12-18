@@ -7,6 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+require_once __DIR__ . '/admin-pagos.php';
+
 add_action( 'admin_menu', 'rps_menu' );
 
 function rps_menu() {
@@ -15,6 +17,11 @@ function rps_menu() {
 	add_menu_page( 'Socios REPAE', 'Socios' . $burbu, 'rps_ver', 'rps-socios', 'rps_pantalla_socios', 'dashicons-groups', 26 );
 	add_submenu_page( 'rps-socios', 'Padrón de socios', 'Padrón', 'rps_ver', 'rps-socios', 'rps_pantalla_socios' );
 	add_submenu_page( 'rps-socios', 'Solicitudes pendientes', 'Solicitudes' . $burbu, 'rps_ver', 'rps-socios&estado=postulante', '__return_null' );
+	global $wpdb;
+	$revision = (int) $wpdb->get_var( 'SELECT COUNT(*) FROM ' . rps_tabla( 'pagos' ) . " WHERE estado = 'en_revision'" );
+	$burbu_p  = $revision ? ' <span class="awaiting-mod">' . $revision . '</span>' : '';
+	add_submenu_page( 'rps-socios', 'Pagos de cuotas', 'Pagos' . $burbu_p, 'rps_ver', 'rps-pagos', 'rps_pantalla_pagos' );
+	add_submenu_page( 'rps-socios', 'Padrón para asamblea', 'Asamblea', 'rps_ver', 'rps-asamblea', 'rps_pantalla_asamblea' );
 	add_submenu_page( 'rps-socios', 'Ajustes de socios', 'Ajustes', 'manage_options', 'rps-ajustes', 'rps_pantalla_ajustes' );
 }
 
@@ -25,6 +32,9 @@ function rps_menu() {
 add_filter(
 	'login_redirect',
 	function ( $destino, $pedido, $user ) {
+		if ( $user instanceof WP_User && in_array( 'tesoreria_repae', (array) $user->roles, true ) && ! $user->has_cap( 'edit_posts' ) ) {
+			return admin_url( 'admin.php?page=rps-pagos' );
+		}
 		if ( $user instanceof WP_User && array_intersect( array( 'secretaria_repae', 'comision_repae' ), (array) $user->roles ) && ! $user->has_cap( 'edit_posts' ) ) {
 			return admin_url( 'admin.php?page=rps-socios' );
 		}
@@ -47,7 +57,9 @@ add_action(
 			.rps-estado-inactivo,.rps-estado-baja{background:#eee;color:#666}.rps-estado-rechazado{background:#fbdada}
 			.rps-ficha th{text-align:left;width:220px;vertical-align:top;padding:4px 8px 4px 0;color:#50575e;font-weight:normal}
 			.rps-ficha td{padding:4px 0}.rps-cols{display:flex;gap:24px;flex-wrap:wrap}.rps-cols>div{flex:1;min-width:340px}
-			.rps-caja{background:#fff;border:1px solid #dcdcde;padding:12px 16px;margin:12px 0}'
+			.rps-caja{background:#fff;border:1px solid #dcdcde;padding:12px 16px;margin:12px 0}
+			.rps-estado-por_renovar{background:#ffe2c6}.rps-pago-confirmado{background:#d1f0d8}.rps-pago-en_revision{background:#fff3c4}.rps-pago-rechazado{background:#fbdada}
+			@media print{#adminmenumain,#wpadminbar,.page-title-action,form,.notice{display:none!important}#wpcontent{margin:0!important}}'
 		);
 	}
 );
@@ -249,6 +261,9 @@ function rps_pantalla_ficha( $id ) {
 	}
 	echo '</div><div>';
 
+	if ( ! in_array( $s->estado, array( 'postulante', 'rechazado' ), true ) ) {
+		rps_cajas_ficha_pagos( $s );
+	}
 	if ( $gestiona ) {
 		rps_formulario_edicion( $s );
 	}
@@ -289,7 +304,7 @@ function rps_formulario_edicion( $s ) {
 			}
 			echo '<option value="' . esc_attr( $k ) . '"' . selected( $s->estado, $k, false ) . '>' . esc_html( $l ) . '</option>';
 		}
-		echo '</select><p class="description">Hasta la fase 2, Secretaría pasa a "Activo" a quien Tesorería confirmó el pago.</p></td></tr>';
+		echo '</select><p class="description">El estado lo calculan los pagos y el ciclo anual. Cambialo a mano solo para corregir o registrar una baja.</p></td></tr>';
 	}
 	$campos = array(
 		'nombre'      => 'Nombre',
@@ -305,6 +320,7 @@ function rps_formulario_edicion( $s ) {
 		echo '<tr><th><label for="rps_e_' . esc_attr( $k ) . '">' . esc_html( $l ) . '</label></th><td><input class="regular-text" id="rps_e_' . esc_attr( $k ) . '" name="' . esc_attr( $k ) . '" value="' . esc_attr( (string) $s->$k ) . '"></td></tr>';
 	}
 	echo '<tr><th>Año de ingreso</th><td><input type="number" name="anio_ingreso" min="2010" max="2100" value="' . esc_attr( (string) $s->anio_ingreso ) . '"></td></tr>';
+	echo '<tr><th>Directorio</th><td><label><input type="checkbox" name="autoriza_directorio" value="1"' . checked( (int) $s->autoriza_directorio, 1, false ) . '> Publicar su ficha mientras esté activo</label></td></tr>';
 	echo '<tr><th>Notas internas</th><td><textarea name="notas" rows="3" class="large-text">' . esc_textarea( (string) $s->notas ) . '</textarea></td></tr>';
 	echo '</table><p><button class="button button-primary">Guardar cambios</button></p></form>';
 
@@ -380,6 +396,7 @@ add_action(
 		$datos['email_alt']    = sanitize_email( $in['email_alt'] ?? '' );
 		$datos['notas']        = sanitize_textarea_field( $in['notas'] ?? '' );
 		$datos['anio_ingreso'] = absint( $in['anio_ingreso'] ?? 0 ) ?: null;
+		$datos['autoriza_directorio'] = empty( $in['autoriza_directorio'] ) ? 0 : 1;
 		if ( ! is_email( $datos['email'] ) ) {
 			rps_volver( $id, 'error', 'El correo no es válido.' );
 		}

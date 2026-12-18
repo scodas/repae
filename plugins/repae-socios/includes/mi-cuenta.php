@@ -32,9 +32,20 @@ function rps_shortcode_mi_cuenta() {
 		return '<div class="rps-aviso rps-aviso">Tu usuario no está vinculado a una membresía. Si sos socio, escribí a ' . esc_html( rps_ajuste( 'correo_secretaria' ) ) . '. Si querés asociarte, completá la <a href="' . esc_url( rps_url_pagina( 'inscripcion', '/asociarte/' ) ) . '">solicitud</a>.</div>';
 	}
 
-	$html = '';
-	if ( isset( $_GET['rps'] ) && 'guardado' === $_GET['rps'] ) {
-		$html .= '<div class="rps-aviso rps-ok" role="status">Tus datos se guardaron.</div>';
+	$html   = '';
+	$avisos = array(
+		'guardado'       => array( 'ok', 'Tus datos se guardaron.' ),
+		'comprobante'    => array( 'ok', 'Recibimos tu comprobante. Tesorería lo revisa y te llega la constancia por correo.' ),
+		'excepcion'      => array( 'ok', 'Enviamos tu pedido a la Comisión Directiva. Te responden por correo.' ),
+		'error_archivo'  => array( 'error', 'No se pudo recibir el archivo. Probá de nuevo.' ),
+		'error_tamano'   => array( 'error', 'El archivo supera el tamaño máximo de ' . (int) rps_ajuste( 'comprobante_mb' ) . ' MB.' ),
+		'error_tipo'     => array( 'error', 'El comprobante tiene que ser una imagen (JPG, PNG o WEBP) o un PDF.' ),
+		'error_datos'    => array( 'error', 'Revisá la fecha y el monto del pago.' ),
+		'sesion'         => array( 'error', 'La sesión del formulario venció. Probá de nuevo.' ),
+	);
+	$clave = sanitize_key( $_GET['rps'] ?? '' );
+	if ( isset( $avisos[ $clave ] ) ) {
+		$html .= '<div class="rps-aviso rps-' . esc_attr( $avisos[ $clave ][0] ) . '" role="status">' . esc_html( $avisos[ $clave ][1] ) . '</div>';
 	}
 
 	$html .= '<div class="rps-bloque"><h3>Tu membresía</h3><table class="rps-tabla">';
@@ -49,13 +60,18 @@ function rps_shortcode_mi_cuenta() {
 	$html .= '<tr><th>Correo</th><td>' . esc_html( $socio->email ) . '</td></tr>';
 	$html .= '</table>';
 
-	if ( in_array( $socio->estado, array( 'admitido', 'inactivo', 'por_renovar' ), true ) ) {
-		$cuota = rps_cuota_aplicable( (bool) $socio->es_reactivacion || 'admitido' !== $socio->estado );
-		$html .= '<h4>Cuota</h4><p>' . esc_html( $cuota['detalle'] ) . '</p>' . rps_datos_bancarios_html();
-		$html .= '<p>Enviá el comprobante a ' . esc_html( rps_ajuste( 'correo_tesoreria' ) ) . '. Tu estado cambia cuando Tesorería confirma el pago.</p>';
+	$html .= '<p><a class="rps-boton" href="' . esc_url( rps_url_pagina( 'mi_perfil', '/mi-perfil/' ) ) . '">Editar mi perfil en el Directorio</a>';
+	if ( in_array( $socio->estado, array( 'activo', 'por_renovar' ), true ) && $socio->numero ) {
+		$html .= ' <a class="rps-boton rps-boton-sec" target="_blank" href="' . esc_url( add_query_arg( 'rps_constancia', 1, home_url( '/' ) ) ) . '">Constancia de membresía</a>';
 	}
-	$html .= '<p><a class="rps-boton" href="' . esc_url( rps_url_pagina( 'mi_perfil', '/mi-perfil/' ) ) . '">Editar mi perfil en el Directorio</a></p>';
+	$html .= '</p>';
+	if ( in_array( $socio->estado, array( 'activo', 'por_renovar' ), true ) && ! rps_ficha_visible( get_current_user_id() ) ) {
+		$html .= '<p class="rps-nota">Tu ficha no se muestra en el Directorio porque no autorizaste su publicación (casilla más abajo).</p>';
+	}
 	$html .= '</div>';
+	if ( in_array( $socio->estado, array( 'admitido', 'activo', 'por_renovar', 'inactivo' ), true ) ) {
+		$html .= rps_html_pagos_socio( $socio );
+	}
 
 	$html .= '<form class="rps-form rps-bloque" method="post"><h3>Tus datos</h3>';
 	$html .= wp_nonce_field( 'rps_mi_cuenta', 'rps_nonce', true, false ) . '<input type="hidden" name="rps_accion" value="mi_cuenta">';

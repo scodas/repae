@@ -1,11 +1,11 @@
 <?php
 /**
  * Plugin Name:       REPAE - Configurador del Directorio
- * Plugin URI:        https://tu-sitio-web.com
- * Description:       Un plugin "configurador" que crea el directorio de profesionales de REPAE.
- * Version:           1.0.1 
- * Author:            Tu Nombre
- * Author URI:        https://tu-sitio-web.com
+ * Plugin URI:        https://github.com/scodas/repae
+ * Description:       Directorio de Profesionales de la REPAE: fichas, buscador y edición del perfil. La visibilidad de cada ficha la decide el plugin REPAE Socios según el estado del socio.
+ * Version:           1.1.0
+ * Author:            Red Paraguaya de Evaluación
+ * Author URI:        https://repae.org.py
  * License:           GPL v2 or later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       repae-configurador
@@ -21,7 +21,16 @@ define( 'REPAE_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 
 
 // 2. Cargar los Componentes (en cada carga de página)
-require_once REPAE_PLUGIN_DIR . 'includes/tgm-setup.php';
+// Antes se cargaba la librería TGM, que detenía todo el sitio si faltaba un archivo.
+// Ahora solo se avisa en el escritorio si falta Advanced Custom Fields.
+add_action(
+    'admin_notices',
+    function () {
+        if ( ! function_exists( 'acf_form' ) && current_user_can( 'activate_plugins' ) ) {
+            echo '<div class="notice notice-error"><p>El Directorio de la REPAE necesita el plugin Advanced Custom Fields activo.</p></div>';
+        }
+    }
+);
 require_once REPAE_PLUGIN_DIR . 'includes/post-types.php';
 require_once REPAE_PLUGIN_DIR . 'includes/directory-shortcode.php';
 require_once REPAE_PLUGIN_DIR . 'includes/ajax-handler.php';
@@ -47,10 +56,11 @@ function repae_plugin_activate() {
         __( 'Profesional Pendiente', 'repae-configurador' ),
         array( 'read' => true, )
     );
+    // Solo lectura: la ficha se edita desde /mi-perfil/, no desde el escritorio.
     add_role(
         'profesional_aprobado',
         __( 'Profesional Aprobado', 'repae-configurador' ),
-        get_role('author')->capabilities // Copia las capacidades del rol 'Autor'
+        array( 'read' => true )
     );
 
     require_once REPAE_PLUGIN_DIR . 'includes/post-types.php';
