@@ -94,7 +94,7 @@ tail -n +$((L0+1)) $LOG | grep -q "tesoreria@repae.org.py | Asunto: Comprobante 
 U=$(curl -s -A "$UA" -b "$CK2" "$B/mi-cuenta/" | grep -o 'class="rps-ver-comprobante" target="_blank" href="[^"]*"' | head -1 | sed 's/.*href="//;s/"$//;s/&#038;/\&/g;s/&amp;/\&/g')
 C=$(curl -s -A "$UA" -b "$CK2" -o /dev/null -w '%{http_code} %{content_type}' "$U")
 [[ "$C" == "200 image/png"* ]] && ok "el socio ve su comprobante" || mal "comprobante para el socio: $C"
-C=$(curl -s -A "$UA" -o /dev/null -w '%{http_code}' "$U")
+C=$(curl -s -A "$UA" -b "$COOKIE" -o /dev/null -w '%{http_code}' "$U")
 [[ "$C" != "200" ]] && ok "sin sesión no se ve el comprobante ($C)" || mal "comprobante expuesto sin sesión"
 wp eval 'wp_set_current_user('"$UID_ADMIN"'); var_export(rps_confirmar_pago('"$PID"'));' | grep -q true && ok "Tesorería confirma" || mal "confirmación"
 wp db query "SELECT estado FROM wpw0_rps_socios WHERE id=$ID" --skip-column-names | grep -q activo && ok "el socio pasa a activo" || mal "estado tras el pago"
@@ -120,7 +120,7 @@ wp eval 'wp_set_current_user('"$UID_ADMIN"'); if(!function_exists("rps_pantalla_
 wp eval 'wp_set_current_user('"$UID_ADMIN"'); if(!function_exists("rps_pantalla_asamblea")) require RPS_DIR."includes/admin.php"; ob_start(); rps_pantalla_asamblea(); $h=ob_get_clean(); echo strpos($h,"Quórum")!==false ? "OK   padrón para asamblea\n" : "FALLA asamblea\n";'
 
 echo "== 10b. Comunicados (fase 3)"
-wp db query "SHOW TABLES LIKE 'wpw0_rps_envios%'" --skip-column-names | wc -l | grep -q 2 && ok "tablas de comunicados" || mal "faltan las tablas de comunicados"
+[ "$(wp db query "SHOW TABLES" --skip-column-names | grep -c '^wpw0_rps_envios')" = 2 ] && ok "tablas de comunicados" || mal "faltan las tablas de comunicados"
 EM="rps-prueba-$T@example.com"
 wp eval 'foreach(rps_destinatarios("interes:eventos","administrativo") as $d) if($d["email"]==="'"$EM"'") echo "si";' | grep -q si && ok "lista por interés incluye al socio de prueba" || mal "lista por interés"
 COM_ANT=$(wp eval 'echo rps_ajuste("lista_comision");')
@@ -128,7 +128,9 @@ wp eval '$a=get_option("rps_ajustes"); $a["lista_comision"]="'"$EM"', rps-cd-'"$
 L1=$(wc -l < $LOG)
 EID=$(wp eval 'wp_set_current_user('"$UID_ADMIN"'); $id=rps_envio_guardar(array("asunto"=>"Prueba automática '"$T"'","cuerpo"=>"<p>Hola, {nombre}:</p><p>Texto de prueba.</p>","lista"=>"comision","tipo"=>"administrativo","publicar"=>1)); echo $id;')
 wp eval 'echo rps_envio_encolar('"$EID"');' | grep -q 2 && ok "comunicado en cola para 2 destinatarios" || mal "encolar"
-wp repae-socios cola --max=10 | grep -q 'Enviados 2' && ok "la cola envía la tanda" || mal "cola"
+# La primera tanda puede salir sola por el cron inmediato; la cola no debe duplicar envíos.
+wp repae-socios cola --max=10 | grep -qE 'Enviados (0|2)' && ok "la cola envía la tanda" || mal "cola"
+[ "$(tail -n +$((L1+1)) $LOG | grep -c "Asunto: Prueba automática $T")" = 2 ] && ok "cada destinatario recibe un solo correo" || mal "envíos duplicados o faltantes"
 wp db query "SELECT estado FROM wpw0_rps_envios WHERE id=$EID" --skip-column-names | grep -q enviado && ok "comunicado marcado como enviado" || mal "estado del comunicado"
 tail -n +$((L1+1)) $LOG | grep -q "$EM | Asunto: Prueba automática $T" && ok "el correo sale con su asunto" || mal "no está el correo del comunicado en el log"
 tail -n +$((L1+1)) $LOG | grep -A6 "$EM | Asunto: Prueba automática $T" | grep -q "Hola, Persona" && ok "saludo personalizado con {nombre}" || mal "{nombre} sin reemplazar"
@@ -145,9 +147,9 @@ wp eval 'foreach(rps_destinatarios("vigentes","informativo") as $d) if($d["email
 wp eval 'foreach(rps_destinatarios("vigentes","administrativo") as $d) if($d["email"]==="'"$EM"'") echo "si";' | grep -q si && ok "los administrativos le siguen llegando" || mal "excluido de los administrativos"
 curl -s -A "$UA" -b "$COOKIE" "${BAJA%-*}-0000000000000000" | grep -q "no es válido" && ok "rechaza un enlace de baja falso" || mal "enlace de baja falso"
 WH=$(wp eval 'echo rps_url_webhook();')
-curl -s -A "$UA" -H 'Content-Type: application/json' -d '{"event":"hard_bounce","email":"'"$EM"'"}' "$WH" | grep -q '"procesados":1' && ok "webhook de Brevo" || mal "webhook"
+curl -s -A "$UA" -b "$COOKIE" -H 'Content-Type: application/json' -d '{"event":"hard_bounce","email":"'"$EM"'"}' "$WH" | grep -q '"procesados":1' && ok "webhook de Brevo" || mal "webhook"
 wp db query "SELECT entrega FROM wpw0_rps_envios_dest WHERE envio_id=$EID AND email='$EM'" --skip-column-names | grep -q rebote && ok "rebote registrado en el destinatario" || mal "rebote no registrado"
-C=$(curl -s -A "$UA" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"event":"spam","email":"x@example.com"}' "${WH%clave=*}clave=mala")
+C=$(curl -s -A "$UA" -b "$COOKIE" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d '{"event":"spam","email":"x@example.com"}' "${WH%clave=*}clave=mala")
 [ "$C" = "401" ] || [ "$C" = "403" ] && ok "webhook rechaza una clave falsa ($C)" || mal "webhook sin clave: $C"
 wp eval 'wp_set_current_user('"$UID_ADMIN"'); require_once RPS_DIR."includes/admin.php"; require_once RPS_DIR."includes/admin-envios.php"; require_once RPS_DIR."includes/panel.php"; ob_start(); rps_pantalla_panel(); $h=ob_get_clean(); echo strpos($h,"con membresía vigente")!==false ? "OK   panel de la Comisión\n" : "FALLA panel de la Comisión\n"; $_GET["nuevo"]=1; ob_start(); rps_pantalla_comunicados(); $h=ob_get_clean(); echo strpos($h,"rps_conteo")!==false ? "OK   formulario de comunicado\n" : "FALLA formulario de comunicado\n"; unset($_GET["nuevo"]); $_GET["ver"]='"$EID"'; ob_start(); rps_pantalla_comunicados(); $h=ob_get_clean(); echo strpos($h,"Destinatarios (2)")!==false ? "OK   detalle del comunicado\n" : "FALLA detalle del comunicado\n";' | tee /tmp/rps-p3.$$
 grep -c FALLA /tmp/rps-p3.$$ >/dev/null && FALLAS=$((${FALLAS:-0}+$(grep -c FALLA /tmp/rps-p3.$$))); rm -f /tmp/rps-p3.$$
