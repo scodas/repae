@@ -64,6 +64,9 @@ function rps_shortcode_mi_cuenta() {
 	if ( in_array( $socio->estado, array( 'activo', 'por_renovar' ), true ) && $socio->numero ) {
 		$html .= ' <a class="rps-boton rps-boton-sec" target="_blank" href="' . esc_url( add_query_arg( 'rps_constancia', 1, home_url( '/' ) ) ) . '">Constancia de membresía</a>';
 	}
+	if ( (int) rps_ajuste( 'pagina_comunicados' ) ) {
+		$html .= ' <a class="rps-boton rps-boton-sec" href="' . esc_url( rps_url_pagina( 'comunicados', '/comunicados/' ) ) . '">Comunicados de la red</a>';
+	}
 	$html .= '</p>';
 	if ( in_array( $socio->estado, array( 'activo', 'por_renovar' ), true ) && ! rps_ficha_visible( get_current_user_id() ) ) {
 		$html .= '<p class="rps-nota">Tu ficha no se muestra en el Directorio porque no autorizaste su publicación (casilla más abajo).</p>';

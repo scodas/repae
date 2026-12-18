@@ -204,6 +204,7 @@ class RPS_CLI {
 			'pagina_mi_cuenta' => array( 'mi-cuenta', 'Mi cuenta', '[repae_mi_cuenta]' ),
 			'pagina_aviso'     => array( 'aviso-de-datos', 'Aviso de tratamiento de datos personales', str_replace( '{{fecha}}', $fecha, file_get_contents( RPS_DIR . 'textos/aviso-datos.html' ) ) ),
 			'pagina_codigo'    => array( 'codigo-de-conducta', 'Código de conducta', file_get_contents( RPS_DIR . 'textos/codigo-conducta.html' ) ),
+			'pagina_comunicados' => array( 'comunicados', 'Comunicados a socios', '[repae_comunicados]' ),
 		);
 		foreach ( $paginas as $clave => list( $slug, $titulo, $contenido ) ) {
 			$p = get_page_by_path( $slug );
@@ -247,6 +248,35 @@ class RPS_CLI {
 		update_option( 'rps_ajustes', $ajustes );
 		rps_registrar( 0, 'ajustes', 'Páginas del sistema creadas o vinculadas por WP-CLI' );
 		WP_CLI::success( 'Páginas listas.' );
+	}
+
+	/**
+	 * Cuántas personas tiene cada lista de comunicados.
+	 */
+	public function listas() {
+		foreach ( rps_listas() as $k => $l ) {
+			WP_CLI::log( sprintf( '%-26s %4d informativo  %4d administrativo  %s', $k, count( rps_destinatarios( $k, 'informativo' ) ), count( rps_destinatarios( $k, 'administrativo' ) ), $l ) );
+		}
+	}
+
+	/**
+	 * Envía la próxima tanda de la cola de comunicados.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--max=<n>]
+	 * : Correos en esta tanda (por defecto, el ajuste "envios_lote").
+	 */
+	public function cola( $args, $assoc ) {
+		$r = rps_procesar_cola( absint( $assoc['max'] ?? 0 ) );
+		WP_CLI::log( sprintf( 'Enviados %d, fallidos %d, pendientes %d, cupo de hoy %d', $r['enviados'], $r['fallidos'], $r['pendientes'], $r['cupo'] ) );
+	}
+
+	/**
+	 * URL para configurar el webhook de Brevo (eventos de entrega).
+	 */
+	public function webhook() {
+		WP_CLI::log( rps_url_webhook() );
 	}
 
 	/**

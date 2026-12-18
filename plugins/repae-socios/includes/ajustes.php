@@ -28,6 +28,10 @@ function rps_ajustes_defecto() {
 		'recordatorios'          => '02-20, 05-15, 06-15',
 		'fecha_corte'            => '06-30',
 		'comprobante_mb'         => 5,
+		'envios_diarios'         => 250,
+		'envios_lote'            => 20,
+		'lista_comision'         => '',
+		'pagina_comunicados'     => 0,
 		'pagina_inscripcion'     => 0,
 		'pagina_mi_cuenta'       => 0,
 		'pagina_aviso'           => 0,
@@ -188,6 +192,8 @@ function rps_pantalla_ajustes() {
 		'cuota_segundo_semestre' => 'Cuota de ingreso del segundo semestre (Gs.)',
 		'cuotas_maximas'         => 'Cantidad máxima de pagos de la anualidad',
 		'comprobante_mb'         => 'Tamaño máximo del comprobante (MB)',
+		'envios_diarios'         => 'Comunicados por día (Brevo gratuito: 300 en total, contando los correos automáticos)',
+		'envios_lote'            => 'Correos por tanda de la cola',
 	);
 	$paginas = array(
 		'pagina_inscripcion' => 'Página de inscripción',
@@ -195,6 +201,7 @@ function rps_pantalla_ajustes() {
 		'pagina_aviso'       => 'Aviso de tratamiento de datos',
 		'pagina_codigo'      => 'Código de conducta',
 		'pagina_mi_perfil'   => 'Mi perfil del Directorio',
+		'pagina_comunicados' => 'Archivo de comunicados',
 	);
 
 	if ( isset( $_POST['rps_guardar_ajustes'] ) ) {
@@ -215,6 +222,8 @@ function rps_pantalla_ajustes() {
 				$nuevo[ $k ] = $def;
 			}
 		}
+		$correos                  = preg_split( '/[\s,;]+/', (string) wp_unslash( $_POST['lista_comision'] ?? '' ), -1, PREG_SPLIT_NO_EMPTY );
+		$nuevo['lista_comision']  = implode( ', ', array_unique( array_filter( array_map( 'sanitize_email', $correos ) ) ) );
 		$recs                   = array_filter( array_map( 'trim', explode( ',', $nuevo['recordatorios'] ) ), 'rps_mmdd_valido' );
 		$nuevo['recordatorios'] = implode( ', ', $recs );
 		update_option( 'rps_ajustes', $nuevo );
@@ -231,6 +240,7 @@ function rps_pantalla_ajustes() {
 	foreach ( $campos_numero as $k => $l ) {
 		printf( '<tr><th><label for="%1$s">%2$s</label></th><td><input type="number" min="0" id="%1$s" name="%1$s" value="%3$s"></td></tr>', esc_attr( $k ), esc_html( $l ), esc_attr( rps_ajuste( $k ) ) );
 	}
+	printf( '<tr><th><label for="lista_comision">Lista "Comisión Directiva": correos de sus integrantes</label></th><td><textarea class="large-text" rows="3" id="lista_comision" name="lista_comision">%s</textarea><p class="description">Separados por coma. Se actualiza cuando cambia la Comisión.</p></td></tr>', esc_textarea( rps_ajuste( 'lista_comision' ) ) );
 	foreach ( $paginas as $k => $l ) {
 		echo '<tr><th>' . esc_html( $l ) . '</th><td>';
 		wp_dropdown_pages(

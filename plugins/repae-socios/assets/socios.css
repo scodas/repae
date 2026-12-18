@@ -33,3 +33,9 @@
 .rps-pago-confirmado{background:#d1f0d8}.rps-pago-en_revision{background:#fff3c4}.rps-pago-rechazado{background:#fbdada}
 .rps-estado-por_renovar{background:#ffe2c6}.rps-estado-inactivo{background:#eee;color:#666}
 .rps-detalles{margin-top:12px}.rps-detalles summary{cursor:pointer;font-weight:600}
+/* Video de /asociarte/: horizontal en pantallas anchas, vertical en el teléfono. */
+.rps-video{margin:0 0 24px;max-width:960px}
+.rps-video video{display:block;width:100%!important;height:auto!important;border-radius:8px;background:#2b3a67}
+.rps-video .rps-video-movil{display:none}
+@media (max-width:700px){.rps-video .rps-video-ancho{display:none}.rps-video .rps-video-movil{display:block;max-width:480px;margin:0 auto}}
+.rps-comunicado{max-width:720px}
