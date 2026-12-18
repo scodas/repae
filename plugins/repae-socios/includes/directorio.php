@@ -106,3 +106,8 @@ add_filter(
 	10,
 	2
 );
+
+/**
+ * Registro abierto cerrado: las cuentas las crea el sistema al admitir a un socio.
+ */
+add_filter( 'pre_option_users_can_register', '__return_zero' );
