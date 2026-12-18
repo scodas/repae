@@ -136,7 +136,7 @@ function rps_pantalla_pago( $id ) {
 		}
 	}
 	echo '</table></div>';
-	echo '<div class="rps-caja"><h2 style="margin-top:0">Cuota ' . (int) $p->anio . ' del socio</h2><p>' . esc_html( $st['detalle'] ) . ': ' . esc_html( rps_guaranies( $st['requerido'] ) ) . '. Confirmado: ' . esc_html( rps_guaranies( $st['pagado'] ) ) . '. Saldo: ' . esc_html( rps_guaranies( $st['saldo'] ) ) . '.</p></div>';
+	echo '<div class="rps-caja"><h2 style="margin-top:0">Cuota ' . (int) $p->anio . ' del socio</h2><p>' . esc_html( $st['detalle'] ) . ': ' . esc_html( rps_guaranies( $st['requerido'] ) ) . ' Confirmado: ' . esc_html( rps_guaranies( $st['pagado'] ) ) . ' Saldo: ' . esc_html( rps_guaranies( $st['saldo'] ) ) . '</p></div>';
 
 	if ( 'en_revision' === $p->estado && current_user_can( 'rps_tesoreria' ) ) {
 		echo '<div class="rps-caja" style="border-left:4px solid #dba617"><h2 style="margin-top:0">Confirmar</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
@@ -298,7 +298,7 @@ function rps_cajas_ficha_pagos( $s ) {
 	$anio = rps_anio_actual();
 	$st   = rps_estado_cuota( $s, $anio );
 	echo '<div class="rps-caja"><h2 style="margin-top:0">Pagos</h2>';
-	echo '<p>' . esc_html( $st['detalle'] ) . ': ' . esc_html( rps_guaranies( $st['requerido'] ) ) . '. Confirmado: <strong>' . esc_html( rps_guaranies( $st['pagado'] ) ) . '</strong>' . ( $st['completa'] ? ' (completa)' : '. Saldo: ' . esc_html( rps_guaranies( $st['saldo'] ) ) ) . '.</p>';
+	echo '<p>' . esc_html( $st['detalle'] ) . ': ' . esc_html( rps_guaranies( $st['requerido'] ) ) . ' Confirmado: <strong>' . esc_html( rps_guaranies( $st['pagado'] ) ) . '</strong>' . ( $st['completa'] ? ' (completa)' : ' Saldo: ' . esc_html( rps_guaranies( $st['saldo'] ) ) ) . '</p>';
 	$pagos = rps_pagos_socio( $s->id );
 	if ( $pagos ) {
 		echo '<table class="widefat striped"><tbody>';

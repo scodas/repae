@@ -15,6 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string       $cuerpo HTML del contenido (ya escapado).
  */
 function rps_enviar( $para, $asunto, $cuerpo ) {
+	$cuerpo    = str_replace( 'Gs..', 'Gs.', $cuerpo );
 	$responder = rps_ajuste( 'correo_responder' );
 	$headers   = array( 'Content-Type: text/html; charset=UTF-8' );
 	if ( $responder ) {

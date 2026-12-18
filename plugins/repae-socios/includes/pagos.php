@@ -293,7 +293,7 @@ function rps_html_pagos_socio( $socio ) {
 	} elseif ( $st['excepcion'] ) {
 		$h .= '<p class="rps-nota">La Comisión Directiva aprobó facilidades de pago para tu cuota ' . (int) $anio . '.</p>';
 	}
-	return $h . '</div>';
+	return str_replace( 'Gs..', 'Gs.', $h . '</div>' );
 }
 
 add_action( 'template_redirect', 'rps_procesar_formularios_pago' );
