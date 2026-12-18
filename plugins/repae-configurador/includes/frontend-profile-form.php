@@ -81,6 +81,8 @@ function repae_display_profile_form() {
         'submit_value'      => 'Actualizar Perfil',
         'updated_message'   => 'Perfil actualizado con éxito.',
         'html_submit_button'  => '<input type="submit" class="acf-button button button-primary button-large" value="%s" />', 
+        // Subida simple de la foto: no requiere el permiso de la biblioteca de medios.
+        'uploader'          => 'basic',
     );
 
     acf_form( $form_settings );

@@ -93,7 +93,7 @@ function rps_correo_bienvenida( $socio, $url_clave = '' ) {
 	$cuerpo .= '<h3 style="font-size:16px;margin:24px 0 8px">1. Pagá tu cuota</h3>'
 		. '<p>' . esc_html( $cuota['detalle'] ) . '</p>'
 		. rps_datos_bancarios_html()
-		. '<p>Después de pagar, enviá el comprobante a ' . esc_html( rps_ajuste( 'correo_tesoreria' ) ) . '. Tu membresía se activa cuando Tesorería lo confirma.</p>'
+		. '<p>Después de pagar, subí el comprobante en <a href="' . esc_url( rps_url_pagina( 'mi_cuenta', '/mi-cuenta/' ) ) . '#pagos">Mi cuenta</a>. Tu membresía se activa cuando Tesorería lo confirma.</p>'
 		. '<h3 style="font-size:16px;margin:24px 0 8px">2. Entrá a tu cuenta</h3>';
 	if ( $url_clave ) {
 		$cuerpo .= '<p>Creamos tu cuenta en repae.org.py con este correo. Elegí tu contraseña (el enlace vence en 3 días; después podés pedir uno nuevo en la pantalla de acceso):</p>' . rps_boton( $url_clave, 'Elegir mi contraseña' );
@@ -132,4 +132,120 @@ function rps_correo_recordatorio_secretaria( $pendientes ) {
 		. '<p>Si la Comisión ya las votó, registrá la decisión en el panel. Si no, quedan para la próxima sesión.</p>'
 		. rps_boton( admin_url( 'admin.php?page=rps-socios&estado=postulante' ), 'Ver solicitudes' );
 	return rps_enviar( rps_ajuste( 'correo_secretaria' ), 'Solicitudes de membresía pendientes', $cuerpo );
+}
+
+/* ---------------------------------------------------------------------------
+ * Fase 2: pagos, ciclo anual y Directorio
+ * ------------------------------------------------------------------------- */
+
+function rps_bloque_directorio() {
+	return '<p>Aprovechá para completar o actualizar tu ficha en el Directorio de Profesionales: foto, reseña, áreas de especialidad y enlaces. Es lo que ven las organizaciones que buscan evaluadores.</p>'
+		. rps_boton( rps_url_pagina( 'mi_perfil', '/mi-perfil/' ), 'Actualizar mi perfil' );
+}
+
+function rps_bloque_cuota( $s, $anio ) {
+	$st = rps_estado_cuota( $s, $anio );
+	$h  = '<p><strong>' . esc_html( $st['detalle'] ) . ':</strong> ' . esc_html( rps_guaranies( $st['requerido'] ) ) . '.';
+	if ( $st['pagado'] ) {
+		$h .= ' Ya pagaste ' . esc_html( rps_guaranies( $st['pagado'] ) ) . '; saldo: ' . esc_html( rps_guaranies( $st['saldo'] ) ) . '.';
+	}
+	$n = max( 1, (int) rps_ajuste( 'cuotas_maximas' ) );
+	if ( $n > 1 ) {
+		$h .= ' Podés pagar en un pago o hasta ' . $n . ' pagos.';
+	}
+	return $h . '</p>' . rps_datos_bancarios_html()
+		. '<p>Después de pagar, subí el comprobante en Mi cuenta: Tesorería lo confirma y te llega la constancia.</p>'
+		. rps_boton( rps_url_pagina( 'mi_cuenta', '/mi-cuenta/' ) . '#pagos', 'Subir mi comprobante' );
+}
+
+function rps_correo_comprobante_tesoreria( $s, $p ) {
+	$cuerpo = '<p><strong>' . esc_html( $s->nombre ) . '</strong>' . ( $s->numero ? ' (socio n° ' . (int) $s->numero . ')' : '' ) . ' subió un comprobante:</p>'
+		. '<p>' . esc_html( rps_guaranies( $p->monto ) ) . ' pagados el ' . esc_html( mysql2date( 'j/n/Y', $p->fecha_pago ) ) . ', cuota ' . (int) $p->anio . '.</p>'
+		. '<p>Cotejalo con el extracto y confirmalo o rechazalo en el panel.</p>'
+		. rps_boton( admin_url( 'admin.php?page=rps-pagos&pago=' . (int) $p->id ), 'Revisar el pago' );
+	return rps_enviar( rps_ajuste( 'correo_tesoreria' ), 'Comprobante de pago: ' . $s->nombre, $cuerpo );
+}
+
+function rps_correo_pago_confirmado( $s, $p, $estado_antes ) {
+	$st     = rps_estado_cuota( $s, $p->anio );
+	$cuerpo = '<p>Hola, ' . esc_html( rps_nombre_corto( $s ) ) . ':</p>'
+		. '<p>Tesorería confirmó tu pago. Esta es tu constancia:</p>'
+		. '<table style="border-collapse:collapse;margin:8px 0 16px">'
+		. '<tr><td style="padding:2px 14px 2px 0;color:#6b7280">Socio</td><td>' . esc_html( $s->nombre ) . ( $s->numero ? ' (n° ' . (int) $s->numero . ')' : '' ) . '</td></tr>'
+		. '<tr><td style="padding:2px 14px 2px 0;color:#6b7280">Monto</td><td>' . esc_html( rps_guaranies( $p->monto ) ) . '</td></tr>'
+		. '<tr><td style="padding:2px 14px 2px 0;color:#6b7280">Fecha del pago</td><td>' . esc_html( mysql2date( 'j/n/Y', $p->fecha_pago ) ) . '</td></tr>'
+		. '<tr><td style="padding:2px 14px 2px 0;color:#6b7280">Cuota</td><td>' . (int) $p->anio . '</td></tr>'
+		. '<tr><td style="padding:2px 14px 2px 0;color:#6b7280">Registro</td><td>Pago n° ' . (int) $p->id . ', confirmado el ' . esc_html( wp_date( 'j/n/Y' ) ) . '</td></tr>'
+		. '</table>';
+	if ( $st['completa'] ) {
+		$cuerpo .= '<p>Con este pago completaste la cuota ' . (int) $p->anio . '. Quedás habilitado para votar en la asamblea.</p>';
+	} else {
+		$cuerpo .= '<p>Te queda un saldo de ' . esc_html( rps_guaranies( $st['saldo'] ) ) . ' para completar la cuota ' . (int) $p->anio . '.</p>';
+	}
+	if ( 'por_renovar' === $estado_antes ) {
+		$cuerpo .= '<p>¡Gracias por renovar tu membresía!</p>';
+	} elseif ( in_array( $estado_antes, array( 'admitido', 'inactivo' ), true ) ) {
+		$cuerpo .= '<p>Tu membresía en la REPAE ya está activa. ¡Bienvenida y bienvenido!</p>';
+	}
+	$cuerpo .= rps_bloque_directorio();
+	return rps_enviar( $s->email, 'Constancia de pago de tu cuota ' . (int) $p->anio, $cuerpo );
+}
+
+function rps_correo_pago_rechazado( $s, $p ) {
+	$cuerpo = '<p>Hola, ' . esc_html( rps_nombre_corto( $s ) ) . ':</p>'
+		. '<p>Tesorería no pudo confirmar el comprobante de ' . esc_html( rps_guaranies( $p->monto ) ) . ' del ' . esc_html( mysql2date( 'j/n/Y', $p->fecha_pago ) ) . '.</p>'
+		. '<p><strong>Motivo:</strong> ' . esc_html( (string) $p->motivo ) . '</p>'
+		. '<p>Podés subir un comprobante corregido o escribir a ' . esc_html( rps_ajuste( 'correo_tesoreria' ) ) . '.</p>'
+		. rps_boton( rps_url_pagina( 'mi_cuenta', '/mi-cuenta/' ) . '#pagos', 'Ir a Mi cuenta' );
+	return rps_enviar( $s->email, 'Sobre tu comprobante de pago', $cuerpo );
+}
+
+function rps_correo_aviso_anual( $s, $anio ) {
+	$hasta  = rps_dia_mes( rps_ajuste( 'cuota_temprana_hasta' ) );
+	$cuerpo = '<p>Hola, ' . esc_html( rps_nombre_corto( $s ) ) . ':</p>'
+		. '<p>Empieza ' . (int) $anio . ' y con él la renovación de la membresía en la Red Paraguaya de Evaluación. Gracias por ser parte de la red.</p>'
+		. '<p>Si pagás la cuota completa hasta el <strong>' . esc_html( $hasta ) . '</strong>, abonás <strong>' . esc_html( rps_guaranies( rps_ajuste( 'cuota_temprana' ) ) ) . '</strong> en lugar de ' . esc_html( rps_guaranies( rps_ajuste( 'cuota_anual' ) ) ) . '.</p>'
+		. rps_bloque_cuota( $s, $anio )
+		. '<p>Tu membresía sigue vigente mientras renovás, hasta el ' . esc_html( rps_dia_mes( rps_ajuste( 'fecha_corte' ) ) ) . '. Si necesitás facilidades de pago, pedilas desde Mi cuenta.</p>'
+		. rps_bloque_directorio();
+	return rps_enviar( $s->email, sprintf( 'Cuota %d: descuento hasta el %s', $anio, $hasta ), $cuerpo );
+}
+
+function rps_correo_recordatorio_cuota( $s, $anio ) {
+	$hoy    = wp_date( 'Y-m-d' );
+	$hasta  = $anio . '-' . rps_ajuste( 'cuota_temprana_hasta' );
+	$corte  = rps_dia_mes( rps_ajuste( 'fecha_corte' ) );
+	$cuerpo = '<p>Hola, ' . esc_html( rps_nombre_corto( $s ) ) . ':</p>';
+	if ( $hoy <= $hasta ) {
+		$asunto  = sprintf( 'Recordatorio: el descuento de la cuota %d vence el %s', $anio, rps_dia_mes( rps_ajuste( 'cuota_temprana_hasta' ) ) );
+		$cuerpo .= '<p>Te recordamos que hasta el <strong>' . esc_html( rps_dia_mes( rps_ajuste( 'cuota_temprana_hasta' ) ) ) . '</strong> la cuota ' . (int) $anio . ' tiene descuento: ' . esc_html( rps_guaranies( rps_ajuste( 'cuota_temprana' ) ) ) . '.</p>';
+	} else {
+		$asunto  = sprintf( 'Recordatorio: cuota %d de la REPAE', $anio );
+		$cuerpo .= '<p>Te recordamos que tu cuota ' . (int) $anio . ' todavía no está completa. El plazo para regularizarla vence el <strong>' . esc_html( $corte ) . '</strong>; después la membresía pasa a inactiva.</p>';
+	}
+	$cuerpo .= rps_bloque_cuota( $s, $anio ) . '<p>Si ya pagaste, subí el comprobante en Mi cuenta y desestimá este mensaje.</p>';
+	return rps_enviar( $s->email, $asunto, $cuerpo );
+}
+
+function rps_correo_pase_inactivo( $s, $anio ) {
+	$cuerpo = '<p>Hola, ' . esc_html( rps_nombre_corto( $s ) ) . ':</p>'
+		. '<p>Como la cuota ' . (int) $anio . ' no se completó hasta el ' . esc_html( rps_dia_mes( rps_ajuste( 'fecha_corte' ) ) ) . ', tu membresía pasó a inactiva y tu ficha dejó de mostrarse en el Directorio. No se borra nada.</p>'
+		. '<p>Podés regularizarla cuando quieras: al confirmarse tu pago vuelve a estar activa.</p>'
+		. rps_bloque_cuota( $s, $anio );
+	return rps_enviar( $s->email, 'Tu membresía en la REPAE pasó a inactiva', $cuerpo );
+}
+
+function rps_correo_pedido_excepcion( $s, $mensaje ) {
+	$cuerpo = '<p><strong>' . esc_html( $s->nombre ) . '</strong>' . ( $s->numero ? ' (socio n° ' . (int) $s->numero . ')' : '' ) . ' pide facilidades de pago para la cuota ' . rps_anio_actual() . ':</p>'
+		. '<blockquote style="border-left:3px solid #d6dae3;margin:0;padding:4px 12px;color:#374151">' . nl2br( esc_html( $mensaje ) ) . '</blockquote>'
+		. '<p>Si la Comisión Directiva la aprueba, registrá la excepción en la ficha: el socio no pasa a inactivo en el corte.</p>'
+		. rps_boton( admin_url( 'admin.php?page=rps-socios&ver=' . (int) $s->id ), 'Ver la ficha' );
+	return rps_enviar( rps_ajuste( 'correo_secretaria' ), 'Pedido de facilidades de pago: ' . $s->nombre, $cuerpo );
+}
+
+function rps_correo_ficha_nueva( $s, $post_id ) {
+	$cuerpo = '<p><strong>' . esc_html( $s->nombre ) . '</strong> completó por primera vez su ficha del Directorio.</p>'
+		. '<p>Revisala: si algo no corresponde, se puede ocultar desde la ficha del socio (quitando la autorización) o editar en Profesionales.</p>'
+		. rps_boton( get_permalink( $post_id ), 'Ver la ficha publicada' );
+	return rps_enviar( rps_ajuste( 'correo_secretaria' ), 'Ficha nueva en el Directorio: ' . $s->nombre, $cuerpo );
 }

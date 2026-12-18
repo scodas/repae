@@ -3,7 +3,7 @@
  * Plugin Name:       REPAE - Gestión de socios
  * Plugin URI:        https://github.com/scodas/repae
  * Description:       Inscripción, admisión por la Comisión Directiva, padrón, cuentas y comunicaciones de socios de la Red Paraguaya de Evaluación.
- * Version:           0.1.1
+ * Version:           0.2.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Red Paraguaya de Evaluación
@@ -16,8 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'RPS_VERSION', '0.1.1' );
-define( 'RPS_DB_VERSION', '1' );
+define( 'RPS_VERSION', '0.2.0' );
+define( 'RPS_DB_VERSION', '2' );
 define( 'RPS_FILE', __FILE__ );
 define( 'RPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'RPS_URL', plugin_dir_url( __FILE__ ) );
@@ -28,6 +28,10 @@ require_once RPS_DIR . 'includes/correo.php';
 require_once RPS_DIR . 'includes/admision.php';
 require_once RPS_DIR . 'includes/inscripcion.php';
 require_once RPS_DIR . 'includes/mi-cuenta.php';
+require_once RPS_DIR . 'includes/pagos.php';
+require_once RPS_DIR . 'includes/ciclo.php';
+require_once RPS_DIR . 'includes/directorio.php';
+require_once RPS_DIR . 'includes/constancia.php';
 require_once RPS_DIR . 'includes/cron.php';
 
 if ( is_admin() ) {
@@ -72,17 +76,32 @@ add_action(
  * Roles y permisos.
  * - rps_gestionar: Secretaría y administradores (padrón y solicitudes).
  * - rps_ver: Comisión Directiva (consulta).
+ * - rps_tesoreria: Tesorería y administradores (pagos y comprobantes).
  * - Rol "Socio REPAE": solo lectura; edita su ficha desde el sitio.
  */
 function rps_crear_roles() {
 	add_role( 'socio_repae', 'Socio REPAE', array( 'read' => true ) );
 	add_role( 'secretaria_repae', 'Secretaría REPAE', array( 'read' => true, 'rps_gestionar' => true, 'rps_ver' => true ) );
 	add_role( 'comision_repae', 'Comisión Directiva REPAE', array( 'read' => true, 'rps_ver' => true ) );
+	add_role( 'tesoreria_repae', 'Tesorería REPAE', array( 'read' => true, 'rps_ver' => true, 'rps_tesoreria' => true ) );
 
 	$admin = get_role( 'administrator' );
 	if ( $admin ) {
 		$admin->add_cap( 'rps_gestionar' );
 		$admin->add_cap( 'rps_ver' );
+		$admin->add_cap( 'rps_tesoreria' );
+	}
+
+	// El rol del directorio heredaba los permisos de Autor (podía publicar en el blog y subir archivos).
+	// La ficha se edita desde /mi-perfil/, así que alcanza con "read".
+	$prof = get_role( 'profesional_aprobado' );
+	if ( $prof ) {
+		foreach ( array_keys( $prof->capabilities ) as $cap ) {
+			if ( 'read' !== $cap ) {
+				$prof->remove_cap( $cap );
+			}
+		}
+		$prof->add_cap( 'read' );
 	}
 }
 

@@ -56,6 +56,9 @@ function rps_crear_tablas() {
 			fundador tinyint(1) NOT NULL DEFAULT 0,
 			origen varchar(20) NOT NULL DEFAULT 'formulario',
 			notas text,
+			excepcion_anio smallint(5) unsigned DEFAULT NULL,
+			excepcion_motivo text,
+			ficha_aviso_at datetime DEFAULT NULL,
 			created_at datetime NOT NULL,
 			updated_at datetime NOT NULL,
 			PRIMARY KEY  (id),
@@ -80,12 +83,37 @@ function rps_crear_tablas() {
 		) $charset;"
 	);
 
+	$pagos = rps_tabla( 'pagos' );
+	dbDelta(
+		"CREATE TABLE $pagos (
+			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+			socio_id bigint(20) unsigned NOT NULL,
+			anio smallint(5) unsigned NOT NULL,
+			monto int(10) unsigned NOT NULL DEFAULT 0,
+			fecha_pago date NOT NULL,
+			medio varchar(20) NOT NULL DEFAULT 'transferencia',
+			comprobante varchar(255) DEFAULT NULL,
+			comprobante_nombre varchar(190) DEFAULT NULL,
+			estado varchar(20) NOT NULL DEFAULT 'en_revision',
+			motivo text,
+			nota text,
+			cargado_por bigint(20) unsigned DEFAULT NULL,
+			revisado_por bigint(20) unsigned DEFAULT NULL,
+			revisado_at datetime DEFAULT NULL,
+			created_at datetime NOT NULL,
+			PRIMARY KEY  (id),
+			KEY socio_id (socio_id),
+			KEY anio (anio),
+			KEY estado (estado)
+		) $charset;"
+	);
+
 	update_option( 'rps_db_version', RPS_DB_VERSION );
 }
 
 /**
- * Estados del socio. En la fase 1 se usan postulante, admitido, rechazado,
- * activo, inactivo y baja; "por_renovar" se calcula en la fase 2.
+ * Estados del socio. "por_renovar" lo asigna el ciclo anual (aviso de enero) y dura
+ * hasta el corte; quien paga vuelve a "activo".
  */
 function rps_estados() {
 	return array(

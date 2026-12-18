@@ -115,7 +115,9 @@ function repae_ajax_get_profile_handler() {
     }
 
     // Permitir ver el perfil si está publicado, O si el usuario actual tiene permisos de edición (autor o administrador)
-    if ( $post->post_status !== 'publish' && ! current_user_can( 'edit_post', $post_id ) ) {
+    // Fichas de socios inactivos o sin autorización: no se muestran (plugin REPAE Socios).
+    $oculta = function_exists( 'rps_ficha_visible' ) && ! rps_ficha_visible( $post->post_author );
+    if ( ( $post->post_status !== 'publish' || $oculta ) && ! current_user_can( 'edit_post', $post_id ) ) {
         wp_send_json_error( 'Profesional no encontrado.' );
         wp_die();
     }

@@ -1,6 +1,6 @@
 <?php
 /**
- * Tarea diaria: recordatorio a Secretaría y limpieza de solicitudes sin confirmar.
+ * Tarea diaria: ciclo anual, recordatorio a Secretaría y limpieza de solicitudes sin confirmar.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -12,6 +12,9 @@ add_action( 'rps_tarea_diaria', 'rps_tarea_diaria' );
 function rps_tarea_diaria() {
 	global $wpdb;
 	$hoy = current_time( 'timestamp' );
+
+	// Ciclo anual de la membresía (aviso de cuota, recordatorios y corte).
+	rps_ciclo_ejecutar();
 
 	// La Comisión sesiona el primer jueves de cada mes. El viernes siguiente se avisa
 	// a Secretaría si quedaron solicitudes confirmadas sin decisión registrada.
