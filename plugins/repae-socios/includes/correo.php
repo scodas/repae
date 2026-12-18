@@ -13,16 +13,30 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @param string|array $para
  * @param string       $asunto
  * @param string       $cuerpo HTML del contenido (ya escapado).
- * @param array        $extra  'headers' (encabezados adicionales) y 'pie' (HTML al final del pie).
+ * @param array        $extra  'headers' (encabezados adicionales), 'pie' (HTML al final del pie),
+ *                             'responder' (Reply-To en lugar del de los ajustes) y 'de_nombre' (nombre del remitente).
  */
 function rps_enviar( $para, $asunto, $cuerpo, $extra = array() ) {
 	$cuerpo    = str_replace( 'Gs..', 'Gs.', $cuerpo );
 	$responder = rps_ajuste( 'correo_responder' );
 	$headers   = array_merge( array( 'Content-Type: text/html; charset=UTF-8' ), (array) ( $extra['headers'] ?? array() ) );
-	if ( $responder ) {
+	if ( ! empty( $extra['responder'] ) ) {
+		$headers[] = 'Reply-To: ' . $extra['responder'];
+	} elseif ( $responder ) {
 		$headers[] = 'Reply-To: Red Paraguaya de Evaluación <' . $responder . '>';
 	}
-	return wp_mail( $para, $asunto, rps_html_correo( $cuerpo, $extra['pie'] ?? '' ), $headers );
+	$nombre = null;
+	if ( ! empty( $extra['de_nombre'] ) ) {
+		$nombre = function () use ( $extra ) {
+			return $extra['de_nombre'];
+		};
+		add_filter( 'wp_mail_from_name', $nombre, 99 );
+	}
+	$ok = wp_mail( $para, $asunto, rps_html_correo( $cuerpo, $extra['pie'] ?? '' ), $headers );
+	if ( $nombre ) {
+		remove_filter( 'wp_mail_from_name', $nombre, 99 );
+	}
+	return $ok;
 }
 
 /**

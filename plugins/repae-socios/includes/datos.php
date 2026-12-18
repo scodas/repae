@@ -123,12 +123,18 @@ function rps_crear_tablas() {
 			enviados int(10) unsigned NOT NULL DEFAULT 0,
 			fallidos int(10) unsigned NOT NULL DEFAULT 0,
 			autor_id bigint(20) unsigned DEFAULT NULL,
+			remitente_nombre varchar(200) DEFAULT NULL,
+			remitente_email varchar(190) DEFAULT NULL,
+			mensaje_id varchar(255) DEFAULT NULL,
+			moderado_por bigint(20) unsigned DEFAULT NULL,
+			moderado_at datetime DEFAULT NULL,
 			created_at datetime NOT NULL,
 			updated_at datetime NOT NULL,
 			encolado_at datetime DEFAULT NULL,
 			enviado_at datetime DEFAULT NULL,
 			PRIMARY KEY  (id),
-			KEY estado (estado)
+			KEY estado (estado),
+			KEY mensaje_id (mensaje_id(100))
 		) $charset;"
 	);
 	$dest = rps_tabla( 'envios_dest' );

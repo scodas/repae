@@ -19,6 +19,8 @@ add_action(
 function rps_estados_envio() {
 	return array(
 		'borrador'  => 'Borrador',
+		'moderacion' => 'Esperando moderación',
+		'rechazado' => 'Rechazado por moderación',
 		'en_cola'   => 'En cola',
 		'enviando'  => 'Enviando',
 		'enviado'   => 'Enviado',
@@ -288,6 +290,9 @@ function rps_pantalla_comunicado( $id ) {
 	$autor = $e->autor_id ? get_userdata( $e->autor_id ) : null;
 	echo '<table class="rps-ficha">';
 	echo '<tr><th>Estado</th><td><strong id="rps_estado">' . esc_html( $est[ $e->estado ] ?? $e->estado ) . '</strong></td></tr>';
+	if ( $e->remitente_email ) {
+		echo '<tr><th>Escribió a la lista</th><td>' . esc_html( $e->remitente_nombre . ' <' . $e->remitente_email . '>' ) . '</td></tr>';
+	}
 	echo '<tr><th>Destinatarios</th><td>' . esc_html( rps_lista_nombre( $e->lista ) ) . ' · ' . esc_html( ucfirst( $e->tipo ) ) . '</td></tr>';
 	echo '<tr><th>Enviados</th><td><span id="rps_prog">' . (int) $e->enviados . ' de ' . (int) $e->total . '</span>' . ( $e->fallidos ? ' · ' . (int) $e->fallidos . ' fallidos' : '' ) . '</td></tr>';
 	echo '<tr><th>Puesto en cola</th><td>' . esc_html( $e->encolado_at ? mysql2date( 'j/n/Y H:i', $e->encolado_at ) : '' ) . ( $autor ? ' por ' . esc_html( $autor->display_name ) : '' ) . '</td></tr>';
@@ -297,6 +302,9 @@ function rps_pantalla_comunicado( $id ) {
 	echo '<tr><th>Archivo para socios</th><td>' . ( $e->publicar ? '<a href="' . esc_url( add_query_arg( 'comunicado', (int) $e->id, rps_url_pagina( 'comunicados', '/comunicados/' ) ) ) . '" target="_blank">Publicado</a>' : 'No' ) . '</td></tr>';
 	echo '</table>';
 
+	if ( 'moderacion' === $e->estado && current_user_can( 'rps_enviar' ) ) {
+		echo '<p><a class="button button-primary" href="' . esc_url( rps_lista_url_moderar( $e->id ) ) . '" target="_blank">Aprobar o rechazar</a></p>';
+	}
 	if ( in_array( $e->estado, array( 'en_cola', 'enviando' ), true ) ) {
 		echo '<div class="rps-caja"><div style="height:12px;background:#e3e3e3;border-radius:6px;overflow:hidden"><div id="rps_barra" style="height:12px;background:#2e7d32;width:' . ( $e->total ? round( 100 * $e->enviados / $e->total ) : 0 ) . '%"></div></div>'
 			. '<p id="rps_nota">Enviando…</p>';
