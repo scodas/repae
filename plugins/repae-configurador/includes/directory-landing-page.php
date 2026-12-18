@@ -20,8 +20,8 @@ function repae_display_landing_page_html() {
     
     // Obtenemos la URL de la página del directorio (asumiendo que es /directorio/)
     $directory_url = home_url('/directorio/');
-    // URL para asociarse (la que nos diste)
-    $asociarte_url = 'https://repae.org.py/asociarte/';
+    $asociarte_url = home_url( '/asociarte/' );
+    $mi_cuenta_url = home_url( '/mi-cuenta/' );
 
     ob_start();
     ?>
@@ -56,7 +56,7 @@ function repae_display_landing_page_html() {
                         La participación en este directorio es exclusiva para socios y socias activos de la REPAE. Solicitá tu membresía hoy mismo.
                     </p>
                     <div class="repae-member-actions">
-                        <a href="<?php echo esc_url( $asociarte_url ); ?>" class="repae-btn repae-btn-secondary" target="_blank" rel="noopener noreferrer">
+                        <a href="<?php echo esc_url( $asociarte_url ); ?>" class="repae-btn repae-btn-secondary">
                             Solicitar Membresía
                         </a>
                     </div>
@@ -77,8 +77,8 @@ function repae_display_landing_page_html() {
             </div>
 
             <p class="repae-info-description">
-                El Directorio de Profesionales es un beneficio exclusivo para miembros activos de la Red Paraguaya de Evaluación. 
-                Si ya sos parte de REPAE, seguí estos pasos para obtener tu cuenta y gestionar tu perfil profesional.
+                El Directorio de Profesionales es un beneficio exclusivo para miembros activos de la Red Paraguaya de Evaluación.
+                Tu cuenta en el sitio se crea sola cuando la Comisión Directiva aprueba tu ingreso.
             </p>
 
             <div class="repae-info-steps">
@@ -86,28 +86,27 @@ function repae_display_landing_page_html() {
                     <div class="repae-step-number">1</div>
                     <div class="repae-step-content">
                         <h3>Asociate a REPAE</h3>
-                        <p>Si aún no sos socio, completá el formulario en 
-                        <a href="<?php echo esc_url( $asociarte_url ); ?>" target="_blank" rel="noopener noreferrer">repae.org.py/asociarte</a> 
-                        para solicitar tu membresía a la Red.</p>
+                        <p>Completá la solicitud en
+                        <a href="<?php echo esc_url( $asociarte_url ); ?>">repae.org.py/asociarte</a>.
+                        La Comisión Directiva la trata en su sesión mensual.</p>
                     </div>
                 </div>
 
                 <div class="repae-info-step">
                     <div class="repae-step-number">2</div>
                     <div class="repae-step-content">
-                        <h3>Registrate en el sitio</h3>
-                        <p>Una vez que seas socio, creá tu cuenta en 
-                        <a href="<?php echo esc_url( home_url('/wp-login.php?action=register') ); ?>" target="_blank" rel="noopener noreferrer">nuestro formulario de registro</a> 
-                        para solicitar tu acceso al directorio.</p>
+                        <h3>Recibí tu acceso</h3>
+                        <p>Si se aprueba, te llega por correo el enlace para elegir tu contraseña, junto con la cuota y los datos para el pago.</p>
                     </div>
                 </div>
 
                 <div class="repae-info-step">
                     <div class="repae-step-number">3</div>
                     <div class="repae-step-content">
-                        <h3>Activación por administración</h3>
-                        <p>Una persona administradora de REPAE revisará tu solicitud y activará tu cuenta, 
-                        asignándote el rol de profesional en el directorio.</p>
+                        <h3>Pagá tu cuota</h3>
+                        <p>Subí el comprobante en
+                        <a href="<?php echo esc_url( $mi_cuenta_url ); ?>">Mi cuenta</a>.
+                        Cuando Tesorería lo confirma, tu membresía queda activa.</p>
                     </div>
                 </div>
 
@@ -115,16 +114,16 @@ function repae_display_landing_page_html() {
                     <div class="repae-step-number">4</div>
                     <div class="repae-step-content">
                         <h3>Completá y mantené tu perfil</h3>
-                        <p>Una vez activada tu cuenta, ingresá a 
-                        <a href="<?php echo esc_url( home_url('/mi-perfil/') ); ?>">mi-perfil</a> 
-                        para completar tus datos profesionales, áreas de especialidad, experiencia y mantenelos actualizados para ser visible ante toda la comunidad.</p>
+                        <p>Ingresá a
+                        <a href="<?php echo esc_url( home_url('/mi-perfil/') ); ?>">Mi perfil</a>
+                        para cargar tu foto, reseña, áreas de especialidad y experiencia. Tu ficha se muestra mientras tu membresía esté activa.</p>
                     </div>
                 </div>
             </div>
 
             <div class="repae-info-actions">
-                <a href="<?php echo esc_url( home_url('/wp-login.php?action=register') ); ?>" class="repae-btn repae-btn-primary" target="_blank" rel="noopener noreferrer">
-                    Crear mi Cuenta
+                <a href="<?php echo esc_url( $mi_cuenta_url ); ?>" class="repae-btn repae-btn-primary">
+                    Ir a Mi cuenta
                 </a>
             </div>
         </div>

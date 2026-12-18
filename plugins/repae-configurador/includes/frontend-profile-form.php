@@ -54,12 +54,7 @@ function repae_display_profile_form() {
 
     if ( ! is_user_logged_in() ) {
         $login_url = wp_login_url( get_permalink() );
-        if ( get_option( 'users_can_register' ) ) {
-            $register_url = wp_registration_url();
-            return '<p class="repae-form-notice">Por favor, <a href="' . esc_url( $login_url ) . '">inicia sesión</a> o <a href="' . esc_url( $register_url ) . '">regístrate</a> para editar tu perfil.</p>';
-        } else {
-            return '<p class="repae-form-notice">Por favor, <a href="' . esc_url( $login_url ) . '">inicia sesión</a> para editar tu perfil.</p>';
-        }
+        return '<p class="repae-form-notice">Para editar tu perfil, <a href="' . esc_url( $login_url ) . '">iniciá sesión</a>. Si sos socio y nunca entraste, usá "¿Olvidaste tu contraseña?" con el correo que registraste en la REPAE. Si todavía no sos socio, <a href="' . esc_url( home_url( '/asociarte/' ) ) . '">asociate</a>.</p>';
     }
 
     $user_id = get_current_user_id();
@@ -68,7 +63,7 @@ function repae_display_profile_form() {
     $profesional_post = repae_get_profesional_post_for_user( $user_id );
 
     if ( ! $profesional_post ) {
-        return '<p class="repae-form-notice">No se encontró un perfil de profesional asociado a tu cuenta. Por favor, contacta al administrador.</p>';
+        return '<p class="repae-form-notice">No encontramos una ficha asociada a tu cuenta. Escribí a secretaria@repae.org.py para que la habiliten.</p>';
     }
 
     ob_start();
