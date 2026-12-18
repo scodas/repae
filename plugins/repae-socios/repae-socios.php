@@ -3,7 +3,7 @@
  * Plugin Name:       REPAE - Gestión de socios
  * Plugin URI:        https://github.com/scodas/repae
  * Description:       Inscripción, admisión por la Comisión Directiva, padrón, cuentas y comunicaciones de socios de la Red Paraguaya de Evaluación.
- * Version:           0.3.1
+ * Version:           0.4.0
  * Requires at least: 6.4
  * Requires PHP:      8.1
  * Author:            Red Paraguaya de Evaluación
@@ -16,8 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'RPS_VERSION', '0.3.1' );
-define( 'RPS_DB_VERSION', '3' );
+define( 'RPS_VERSION', '0.4.0' );
+define( 'RPS_DB_VERSION', '4' );
 define( 'RPS_FILE', __FILE__ );
 define( 'RPS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'RPS_URL', plugin_dir_url( __FILE__ ) );
@@ -33,6 +33,7 @@ require_once RPS_DIR . 'includes/ciclo.php';
 require_once RPS_DIR . 'includes/directorio.php';
 require_once RPS_DIR . 'includes/constancia.php';
 require_once RPS_DIR . 'includes/envios.php';
+require_once RPS_DIR . 'includes/lista.php';
 require_once RPS_DIR . 'includes/cron.php';
 
 if ( is_admin() ) {

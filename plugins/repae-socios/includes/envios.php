@@ -128,10 +128,10 @@ function rps_envio_guardar( $datos, $id = 0 ) {
 function rps_envio_encolar( $id ) {
 	global $wpdb;
 	$e = rps_envio( $id );
-	if ( ! $e || 'borrador' !== $e->estado ) {
+	if ( ! $e || ! in_array( $e->estado, array( 'borrador', 'moderacion' ), true ) ) {
 		return 0;
 	}
-	$dest = rps_destinatarios( $e->lista, $e->tipo );
+	$dest = rps_destinatarios( $e->lista, 'lista' === $e->tipo ? 'informativo' : $e->tipo );
 	foreach ( $dest as $d ) {
 		$wpdb->insert(
 			rps_tabla( 'envios_dest' ),
@@ -203,6 +203,9 @@ function rps_cuerpo_personal( $cuerpo, $nombre ) {
 function rps_comunicado_armado( $e, $socio_id, $nombre ) {
 	$cuerpo = rps_cuerpo_personal( wpautop( $e->cuerpo ), $nombre );
 	$extra  = array( 'pie' => '' );
+	if ( 'lista' === $e->tipo ) {
+		return rps_lista_armado( $e, $socio_id, $nombre );
+	}
 	if ( 'informativo' === $e->tipo && $socio_id ) {
 		$baja           = rps_url_baja( $socio_id );
 		$extra['pie']   = '<br>Recibís este comunicado como socia o socio de la REPAE. <a href="' . esc_url( $baja ) . '" style="color:#6b7280">No quiero recibir más comunicados informativos</a>.';

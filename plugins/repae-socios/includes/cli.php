@@ -273,6 +273,44 @@ class RPS_CLI {
 	}
 
 	/**
+	 * Simula la llegada de un mensaje a la lista de socios (pruebas).
+	 *
+	 * ## OPTIONS
+	 *
+	 * --de=<correo>
+	 * [--nombre=<nombre>]
+	 * [--asunto=<asunto>]
+	 * [--texto=<texto>]
+	 * [--html=<html>]
+	 *
+	 * @subcommand lista-probar
+	 */
+	public function lista_probar( $args, $assoc ) {
+		$r = rps_lista_recibir(
+			array(
+				'from_email' => $assoc['de'],
+				'from_name'  => $assoc['nombre'] ?? '',
+				'subject'    => $assoc['asunto'] ?? 'Prueba',
+				'text'       => $assoc['texto'] ?? '',
+				'html'       => $assoc['html'] ?? '',
+				'message_id' => '<prueba-' . wp_generate_password( 8, false ) . '@repae>',
+				'headers'    => array(),
+			)
+		);
+		WP_CLI::log( wp_json_encode( $r ) );
+	}
+
+	/**
+	 * Lee el buzón de la lista ahora.
+	 *
+	 * @subcommand lista-leer
+	 */
+	public function lista_leer() {
+		$r = rps_lista_leer_buzon();
+		WP_CLI::log( is_wp_error( $r ) ? 'Error: ' . $r->get_error_message() : wp_json_encode( $r ) . ' · ' . get_option( 'rps_lista_ultimo' ) );
+	}
+
+	/**
 	 * URL para configurar el webhook de Brevo (eventos de entrega).
 	 */
 	public function webhook() {

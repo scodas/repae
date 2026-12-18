@@ -32,6 +32,12 @@ function rps_ajustes_defecto() {
 		'envios_lote'            => 20,
 		'lista_comision'         => '',
 		'avisos_secretaria_copia' => '',
+		'lista_direccion'        => '',
+		'lista_moderadores'      => '',
+		'imap_servidor'          => 'imap.zoho.com',
+		'imap_puerto'            => 993,
+		'imap_usuario'           => '',
+		'imap_carpeta'           => 'INBOX',
 		'pagina_comunicados'     => 0,
 		'pagina_inscripcion'     => 0,
 		'pagina_mi_cuenta'       => 0,
@@ -227,6 +233,16 @@ function rps_pantalla_ajustes() {
 		$nuevo['lista_comision']  = implode( ', ', array_unique( array_filter( array_map( 'sanitize_email', $correos ) ) ) );
 		$copias                   = preg_split( '/[\s,;]+/', (string) wp_unslash( $_POST['avisos_secretaria_copia'] ?? '' ), -1, PREG_SPLIT_NO_EMPTY );
 		$nuevo['avisos_secretaria_copia'] = implode( ', ', array_unique( array_filter( array_map( 'sanitize_email', $copias ) ) ) );
+		$nuevo['lista_direccion']   = sanitize_email( wp_unslash( $_POST['lista_direccion'] ?? '' ) );
+		$moderadores                = preg_split( '/[\s,;]+/', (string) wp_unslash( $_POST['lista_moderadores'] ?? '' ), -1, PREG_SPLIT_NO_EMPTY );
+		$nuevo['lista_moderadores'] = implode( ', ', array_unique( array_filter( array_map( 'sanitize_email', $moderadores ) ) ) );
+		$nuevo['imap_servidor']     = sanitize_text_field( wp_unslash( $_POST['imap_servidor'] ?? '' ) );
+		$nuevo['imap_puerto']       = absint( $_POST['imap_puerto'] ?? 993 ) ?: 993;
+		$nuevo['imap_usuario']      = sanitize_email( wp_unslash( $_POST['imap_usuario'] ?? '' ) );
+		$nuevo['imap_carpeta']      = sanitize_text_field( wp_unslash( $_POST['imap_carpeta'] ?? '' ) ) ?: 'INBOX';
+		if ( ! empty( $_POST['imap_clave'] ) ) {
+			update_option( 'rps_imap_clave', (string) wp_unslash( $_POST['imap_clave'] ), false ); // phpcs:ignore -- se guarda tal cual: es una contraseña.
+		}
 		$recs                   = array_filter( array_map( 'trim', explode( ',', $nuevo['recordatorios'] ) ), 'rps_mmdd_valido' );
 		$nuevo['recordatorios'] = implode( ', ', $recs );
 		update_option( 'rps_ajustes', $nuevo );
@@ -245,6 +261,13 @@ function rps_pantalla_ajustes() {
 	}
 	printf( '<tr><th><label for="avisos_secretaria_copia">Copia de los avisos de Secretaría</label></th><td><input class="large-text" id="avisos_secretaria_copia" name="avisos_secretaria_copia" value="%s"><p class="description">Correos que también reciben las solicitudes nuevas, los recordatorios de solicitudes pendientes, los pedidos de facilidades y las fichas nuevas del Directorio. Separados por coma.</p></td></tr>', esc_attr( rps_ajuste( 'avisos_secretaria_copia' ) ) );
 	printf( '<tr><th><label for="lista_comision">Lista "Comisión Directiva": correos de sus integrantes</label></th><td><textarea class="large-text" rows="3" id="lista_comision" name="lista_comision">%s</textarea><p class="description">Separados por coma. Se actualiza cuando cambia la Comisión.</p></td></tr>', esc_textarea( rps_ajuste( 'lista_comision' ) ) );
+	echo '<tr><th colspan="2"><h2 style="margin:0">Lista de socios moderada</h2><p class="description" style="font-weight:normal">Un socio al día escribe a la dirección de la lista; el sitio lee ese buzón cada 5 minutos, pide aprobación a los moderadores y, si se aprueba, reenvía el mensaje a los socios vigentes. Vacía la dirección para apagarla.</p></th></tr>';
+	printf( '<tr><th><label for="lista_direccion">Dirección de la lista</label></th><td><input class="regular-text" id="lista_direccion" name="lista_direccion" value="%s" placeholder="socios@repae.org.py"></td></tr>', esc_attr( rps_ajuste( 'lista_direccion' ) ) );
+	printf( '<tr><th><label for="lista_moderadores">Moderadores (reciben cada mensaje para aprobar)</label></th><td><input class="large-text" id="lista_moderadores" name="lista_moderadores" value="%s"><p class="description">Separados por coma. Vacío: Secretaría y sus copias.</p></td></tr>', esc_attr( rps_ajuste( 'lista_moderadores' ) ) );
+	printf( '<tr><th><label for="imap_servidor">Servidor IMAP del buzón</label></th><td><input class="regular-text" id="imap_servidor" name="imap_servidor" value="%s"> puerto <input type="number" style="width:80px" name="imap_puerto" value="%d"></td></tr>', esc_attr( rps_ajuste( 'imap_servidor' ) ), (int) rps_ajuste( 'imap_puerto' ) );
+	printf( '<tr><th><label for="imap_usuario">Usuario del buzón</label></th><td><input class="regular-text" id="imap_usuario" name="imap_usuario" value="%s"></td></tr>', esc_attr( rps_ajuste( 'imap_usuario' ) ) );
+	printf( '<tr><th><label for="imap_clave">Contraseña de aplicación del buzón</label></th><td><input type="password" class="regular-text" id="imap_clave" name="imap_clave" value="" autocomplete="new-password" placeholder="%s"><p class="description">Se genera en Zoho Mail (Seguridad, contraseñas de aplicación). Dejala vacía para conservar la guardada.</p></td></tr>', get_option( 'rps_imap_clave' ) ? 'guardada' : 'sin cargar' );
+	printf( '<tr><th><label for="imap_carpeta">Carpeta a leer</label></th><td><input class="regular-text" id="imap_carpeta" name="imap_carpeta" value="%s"><p class="description">INBOX si el buzón es solo de la lista; el nombre de la carpeta si un filtro de Zoho separa esos correos.</p></td></tr>', esc_attr( rps_ajuste( 'imap_carpeta' ) ) );
 	foreach ( $paginas as $k => $l ) {
 		echo '<tr><th>' . esc_html( $l ) . '</th><td>';
 		wp_dropdown_pages(
@@ -258,5 +281,9 @@ function rps_pantalla_ajustes() {
 		echo '</td></tr>';
 	}
 	echo '</table><p><button class="button button-primary" name="rps_guardar_ajustes" value="1">Guardar</button></p></form>';
+	if ( rps_ajuste( 'lista_direccion' ) ) {
+		$estado = get_option( 'rps_lista_ultimo' );
+		echo '<p>Lista: ' . esc_html( $estado ? $estado : 'todavía no se leyó el buzón.' ) . ' <a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=rps_lista_leer' ), 'rps_lista_leer' ) ) . '">Leer el buzón ahora</a></p>';
+	}
 	echo '<h2>Vista previa</h2><p>' . esc_html( rps_cuota_aplicable()['detalle'] ) . '</p>' . rps_datos_bancarios_html() . '</div>';
 }

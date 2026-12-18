@@ -155,6 +155,37 @@ wp eval 'wp_set_current_user('"$UID_ADMIN"'); require_once RPS_DIR."includes/adm
 grep -c FALLA /tmp/rps-p3.$$ >/dev/null && FALLAS=$((${FALLAS:-0}+$(grep -c FALLA /tmp/rps-p3.$$))); rm -f /tmp/rps-p3.$$
 wp db query "DELETE d FROM wpw0_rps_envios_dest d JOIN wpw0_rps_envios e ON e.id=d.envio_id WHERE e.asunto LIKE 'Prueba automática%'; DELETE FROM wpw0_rps_envios WHERE asunto LIKE 'Prueba automática%';"
 
+echo "== 10c. Lista de socios moderada"
+AJ_ANT=$(wp option get rps_ajustes --format=json)
+wp eval '$a=get_option("rps_ajustes"); $a["lista_direccion"]="socios-prueba@example.com"; $a["lista_moderadores"]="mod-'"$T"'@example.com"; update_option("rps_ajustes",$a);'
+wp db query "UPDATE wpw0_rps_socios SET estado='activo' WHERE id=$ID"
+wp repae-socios lista-probar --de="extrano-$T@example.com" --asunto="Spam $T" --texto="hola" | grep -q descartado && ok "descarta a quien no es socio" || mal "no descartó a un no socio"
+wp repae-socios lista-probar --de="socios-prueba@example.com" --asunto="Bucle $T" --texto="hola" | grep -q ignorado && ok "ignora mensajes de la propia lista" || mal "bucle"
+L2=$(wc -l < $LOG)
+R=$(wp repae-socios lista-probar --de="$EM" --asunto="Lista $T" --texto="Mensaje de prueba a la lista")
+LID=$(echo "$R" | grep -o '"id":[0-9]*' | cut -d: -f2)
+[[ "$R" == *moderacion* ]] && ok "mensaje de socio en moderación (id $LID)" || mal "moderación: $R"
+tail -n +$((L2+1)) $LOG | grep -q "mod-$T@example.com | Asunto: Para moderar: Lista $T" && ok "aviso a moderadores" || mal "falta el aviso a moderadores"
+MU=$(wp eval 'echo rps_lista_url_moderar('"$LID"');')
+curl -s -A "$UA" -b "$COOKIE" "$MU" | grep -q "Aprobar y enviar" && ok "página de moderación" || mal "página de moderación"
+curl -s -A "$UA" -b "$COOKIE" "${MU%-*}-00000000000000000000" | grep -q "no es válido" && ok "rechaza un enlace de moderación falso" || mal "enlace de moderación falso"
+curl -s -A "$UA" -b "$COOKIE" -o /dev/null -X POST --form-string accion=aprobar "$MU"
+wp db query "SELECT estado FROM wpw0_rps_envios WHERE id=$LID" --skip-column-names | grep -qE "en_cola|enviando|enviado" && ok "aprobado y en cola" || mal "no quedó en cola"
+tail -n +$((L2+1)) $LOG | grep -q "$EM | Asunto: Tu mensaje a la lista de socios fue aprobado" && ok "aviso de aprobación al autor" || mal "sin aviso al autor"
+wp eval '$e=rps_envio('"$LID"'); list($c,$x)=rps_comunicado_armado($e,'"$ID"',"X"); echo (str_contains($x["responder"],"'"$EM"'") && str_contains($x["de_nombre"],"vía REPAE")) ? "OK   respuestas al autor y remitente a su nombre\n" : "FALLA encabezados de la lista\n";' | tee /tmp/rps-p4.$$
+curl -s -A "$UA" -b "$COOKIE" -o /dev/null -X POST --form-string accion=aprobar "$MU"
+[ "$(wp db query "SELECT COUNT(*) FROM wpw0_rps_envios_dest WHERE envio_id=$LID" --skip-column-names)" -gt 0 ] && ok "segunda aprobación sin duplicar" || mal "destinatarios"
+R=$(wp repae-socios lista-probar --de="$EM" --asunto="Rechazo $T" --texto="Otro mensaje")
+LID2=$(echo "$R" | grep -o '"id":[0-9]*' | cut -d: -f2)
+MU2=$(wp eval 'echo rps_lista_url_moderar('"$LID2"');')
+curl -s -A "$UA" -b "$COOKIE" -o /dev/null -X POST --form-string accion=rechazar --form-string "motivo=Fuera de tema" "$MU2"
+wp db query "SELECT estado FROM wpw0_rps_envios WHERE id=$LID2" --skip-column-names | grep -q rechazado && ok "rechazo en moderación" || mal "rechazo"
+tail -n +$((L2+1)) $LOG | grep -A3 "$EM | Asunto: Sobre tu mensaje a la lista" | grep -q "Fuera de tema" && ok "aviso de rechazo con motivo" || mal "aviso de rechazo"
+grep -c FALLA /tmp/rps-p4.$$ >/dev/null && FALLAS=$((${FALLAS:-0}+$(grep -c FALLA /tmp/rps-p4.$$))); rm -f /tmp/rps-p4.$$
+wp repae-socios cola --max=100 >/dev/null
+echo "$AJ_ANT" | wp option update rps_ajustes --format=json >/dev/null
+wp db query "DELETE d FROM wpw0_rps_envios_dest d JOIN wpw0_rps_envios e ON e.id=d.envio_id WHERE e.remitente_email LIKE '%@example.com'; DELETE FROM wpw0_rps_envios WHERE remitente_email LIKE '%@example.com';"
+
 echo "== 11. Limpieza de los datos de prueba"
 for U in $(wp user list --search="*@example.com" --field=ID); do wp post delete $(wp post list --post_type=profesional --author=$U --post_status=any --field=ID) --force >/dev/null 2>&1; wp user delete $U --yes >/dev/null; done
 for F in $(wp db query "SELECT p.comprobante FROM wpw0_rps_pagos p JOIN wpw0_rps_socios s ON s.id=p.socio_id WHERE s.email LIKE 'rps-%@example.com' AND p.comprobante IS NOT NULL" --skip-column-names); do rm -f "$(wp eval 'echo rps_dir_privado();')/$F"; done
